@@ -4,6 +4,8 @@ import {
   DepositIntentSchema,
   DepositStatus,
   GetWalletResponseSchema,
+  TransactionItemSchema,
+  TransactionStatus,
   WalletStatus,
   WithdrawalSchema,
   WithdrawalStatus,
@@ -14,7 +16,9 @@ import { AppError } from '../../../src/errors/app-error.js';
 import {
   mapDeposit,
   mapGetWalletResponse,
+  mapTransaction,
   mapWithdrawal,
+  toBillingTransactionType,
 } from '../../../src/features/wallet/mapper.js';
 
 const UPDATED_AT = '2026-11-02T10:00:00.000Z';
@@ -170,5 +174,85 @@ describe('mapWithdrawal', () => {
         create(WithdrawalSchema, { ...withdrawal, status: WithdrawalStatus.UNSPECIFIED }),
       ),
     ).toThrow(AppError);
+  });
+});
+
+describe('mapTransaction', () => {
+  const at = '2026-11-29T10:00:00.000Z';
+
+  function item(overrides: Record<string, unknown> = {}) {
+    return create(TransactionItemSchema, {
+      entryId: 7n,
+      journalId: 'journal-1',
+      type: 'DEPOSIT',
+      amount: 100_000n,
+      balanceAfter: 100_000n,
+      createdAt: timestampFromDate(new Date(at)),
+      status: TransactionStatus.COMPLETED,
+      referenceId: 'deposit-1',
+      ...overrides,
+    });
+  }
+
+  it('maps a completed ledger entry', () => {
+    expect(mapTransaction(item())).toEqual({
+      id: 'entry-7',
+      type: 'deposit',
+      status: 'completed',
+      amount: 100_000,
+      balanceAfter: 100_000,
+      reference: 'deposit-1',
+      createdAt: at,
+    });
+  });
+
+  it('maps a pending withdrawal with no balance after it', () => {
+    expect(
+      mapTransaction(
+        item({
+          entryId: 0n,
+          journalId: '',
+          type: 'WITHDRAWAL',
+          amount: -25_000n,
+          balanceAfter: 0n,
+          status: TransactionStatus.PENDING,
+          referenceId: 'withdrawal-1',
+        }),
+      ),
+    ).toMatchObject({
+      id: 'pending-withdrawal-1',
+      type: 'withdrawal',
+      status: 'pending',
+      amount: -25_000,
+      balanceAfter: null,
+    });
+  });
+
+  it.each([
+    ['TRADE_SETTLEMENT', 'trade'],
+    ['ADJUSTMENT', 'adjustment'],
+  ])('names %s as %s', (billingType, type) => {
+    expect(mapTransaction(item({ type: billingType })).type).toBe(type);
+  });
+
+  it.each([
+    ['an unknown type', { type: 'REFUND' }],
+    ['no status', { status: TransactionStatus.UNSPECIFIED }],
+    ['no date', { createdAt: undefined }],
+    ['an amount too large for JSON', { amount: 2n ** 60n }],
+  ])('refuses an entry with %s', (_name, overrides) => {
+    expect(() => mapTransaction(item(overrides))).toThrow(AppError);
+  });
+});
+
+describe('toBillingTransactionType', () => {
+  it.each([
+    [undefined, ''],
+    ['deposit', 'DEPOSIT'],
+    ['withdrawal', 'WITHDRAWAL'],
+    ['trade', 'TRADE_SETTLEMENT'],
+    ['adjustment', 'ADJUSTMENT'],
+  ] as const)('sends %s to billing as "%s"', (type, billingType) => {
+    expect(toBillingTransactionType(type)).toBe(billingType);
   });
 });

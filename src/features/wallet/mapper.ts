@@ -1,18 +1,24 @@
 import { timestampDate } from '@bufbuild/protobuf/wkt';
 import {
   DepositStatus,
+  TransactionStatus,
   WalletStatus,
   WithdrawalStatus,
   type DepositIntent as GrpcDeposit,
   type GetWalletResponse as GrpcGetWalletResponse,
+  type ListTransactionsResponse as GrpcListTransactionsResponse,
   type ListWithdrawalsResponse as GrpcListWithdrawalsResponse,
+  type TransactionItem as GrpcTransaction,
   type Withdrawal as GrpcWithdrawal,
 } from '@p2p-energy-trading-platform/typescript-sdk/gen/gridx/billing/v1/wallet_pb';
 
 import { AppError } from '../../errors/app-error.js';
 import type {
   DepositResponse,
+  ListTransactionsResponse,
   ListWithdrawalsResponse,
+  TransactionResponse,
+  TransactionType,
   WalletResponse,
   WithdrawalResponse,
 } from './schemas.js';
@@ -104,4 +110,47 @@ export function mapListWithdrawalsResponse(
   result: GrpcListWithdrawalsResponse,
 ): ListWithdrawalsResponse {
   return { withdrawals: result.withdrawals.map(mapWithdrawal) };
+}
+
+// Billing's journal types, as the API names them.
+const TRANSACTION_TYPES: Record<TransactionType, string> = {
+  deposit: 'DEPOSIT',
+  withdrawal: 'WITHDRAWAL',
+  trade: 'TRADE_SETTLEMENT',
+  adjustment: 'ADJUSTMENT',
+};
+
+const TRANSACTION_TYPE_NAMES = Object.fromEntries(
+  Object.entries(TRANSACTION_TYPES).map(([name, billingType]) => [billingType, name]),
+) as Partial<Record<string, TransactionType>>;
+
+export function toBillingTransactionType(type: TransactionType | undefined): string {
+  return type === undefined ? '' : TRANSACTION_TYPES[type];
+}
+
+export function mapTransaction(t: GrpcTransaction): TransactionResponse {
+  const completed = t.status === TransactionStatus.COMPLETED;
+  if (!completed && t.status !== TransactionStatus.PENDING) {
+    throw new AppError('INTERNAL_ERROR');
+  }
+
+  return {
+    // A trade can post two lines for the same reference, so completed entries use the line id.
+    id: completed ? `entry-${String(t.entryId)}` : `pending-${t.referenceId}`,
+    type: required(TRANSACTION_TYPE_NAMES[t.type]),
+    status: completed ? 'completed' : 'pending',
+    amount: safeAmount(t.amount),
+    balanceAfter: completed ? safeAmount(t.balanceAfter) : null,
+    reference: t.referenceId,
+    createdAt: timestampDate(required(t.createdAt)).toISOString(),
+  };
+}
+
+export function mapListTransactionsResponse(
+  result: GrpcListTransactionsResponse,
+): ListTransactionsResponse {
+  return {
+    items: result.transactions.map(mapTransaction),
+    nextCursor: result.nextPageToken === '' ? null : result.nextPageToken,
+  };
 }

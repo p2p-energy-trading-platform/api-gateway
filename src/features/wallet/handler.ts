@@ -5,14 +5,18 @@ import { grpcDeadlinesMs } from '../../transport/grpc/deadlines.js';
 import {
   mapDeposit,
   mapGetWalletResponse,
+  mapListTransactionsResponse,
   mapListWithdrawalsResponse,
   mapWithdrawal,
+  toBillingTransactionType,
 } from './mapper.js';
 import type {
   CreateDepositBody,
   DepositParams,
   DepositResponse,
   IdempotencyHeaders,
+  ListTransactionsQuery,
+  ListTransactionsResponse,
   ListWithdrawalsQuery,
   ListWithdrawalsResponse,
   RequestWithdrawalBody,
@@ -90,6 +94,18 @@ export async function listWithdrawalsHandler(
   );
 
   return mapListWithdrawalsResponse(result);
+}
+
+export async function listTransactionsHandler(
+  request: FastifyRequest<{ Querystring: ListTransactionsQuery }>,
+): Promise<ListTransactionsResponse> {
+  const { limit, cursor, type } = request.query;
+  const result = await request.server.grpcClients.wallet.listTransactions(
+    { pageSize: limit, pageToken: cursor ?? '', type: toBillingTransactionType(type) },
+    grpcDeadlinesMs.walletListTransactions,
+  );
+
+  return mapListTransactionsResponse(result);
 }
 
 export async function cancelWithdrawalHandler(

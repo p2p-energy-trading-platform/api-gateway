@@ -6,6 +6,7 @@ import {
   createDepositHandler,
   getDepositHandler,
   getWalletHandler,
+  listTransactionsHandler,
   listWithdrawalsHandler,
   requestWithdrawalHandler,
   stripeWebhookHandler,
@@ -16,6 +17,8 @@ import {
   depositResponseSchema,
   emptyQuerySchema,
   idempotencyHeadersSchema,
+  listTransactionsQuerySchema,
+  listTransactionsResponseSchema,
   listWithdrawalsQuerySchema,
   listWithdrawalsResponseSchema,
   requestWithdrawalBodySchema,
@@ -39,6 +42,18 @@ export async function registerWalletRoutes(app: FastifyInstance): Promise<void> 
       },
     },
     getWalletHandler,
+  );
+
+  router.get(
+    '/api/v1/wallet/transactions',
+    {
+      config: { rateLimit: 'authenticated-read', auth: 'required' },
+      schema: {
+        querystring: listTransactionsQuerySchema,
+        response: { 200: listTransactionsResponseSchema },
+      },
+    },
+    listTransactionsHandler,
   );
 
   router.post(

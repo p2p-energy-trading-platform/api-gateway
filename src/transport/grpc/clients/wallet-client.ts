@@ -81,6 +81,17 @@ export class WalletGrpcClient {
     }
   }
 
+  async listTransactions(
+    params: Parameters<WalletClient['listTransactions']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.listTransactions(params, { timeoutMs });
+    } catch (err) {
+      throw toAppError(err);
+    }
+  }
+
   async cancelWithdrawal(
     params: Parameters<WalletClient['cancelWithdrawal']>[0],
     timeoutMs = this.defaultTimeoutMs,
