@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { loadConfig, parseAllowedAlgorithms, parseCorsOrigins, parseTrustProxy } from './env.js';
+import {
+  loadConfig,
+  parseAllowedAlgorithms,
+  parseCorsOrigins,
+  parseTrustProxy,
+  parseWalletConfig,
+} from './env.js';
 
 const REQUIRED_ENV = {
   NODE_ENV: 'test',
@@ -69,6 +75,44 @@ function setEnv(overrides: Record<string, string | undefined>): void {
     }
   }
 }
+
+describe('parseWalletConfig', () => {
+  const cors = ['http://localhost:3000', 'http://localhost:5173'];
+
+  it('uses FRONTEND_BASE_URL when it is a CORS origin', () => {
+    expect(
+      parseWalletConfig({ FRONTEND_BASE_URL: 'http://localhost:5173', NODE_ENV: 'test' }, cors),
+    ).toEqual({
+      depositReturnBaseUrl: 'http://localhost:5173',
+    });
+  });
+
+  it('falls back to the first CORS origin', () => {
+    expect(parseWalletConfig({ NODE_ENV: 'test' }, cors)).toEqual({
+      depositReturnBaseUrl: 'http://localhost:3000',
+    });
+  });
+
+  it('is unset when there is no frontend URL and no CORS origin', () => {
+    expect(parseWalletConfig({ NODE_ENV: 'test' }, [])).toEqual({
+      depositReturnBaseUrl: undefined,
+    });
+  });
+
+  it('refuses a FRONTEND_BASE_URL the gateway does not trust', () => {
+    expect(() =>
+      parseWalletConfig({ FRONTEND_BASE_URL: 'https://evil.example', NODE_ENV: 'test' }, cors),
+    ).toThrowError(/FRONTEND_BASE_URL/);
+  });
+});
+
+describe('loadConfig: wallet deposit return URL', () => {
+  it('falls back to the first CORS origin', () => {
+    setEnv({ ...REQUIRED_ENV, CORS_ORIGINS: 'http://localhost:3000,http://localhost:5173' });
+
+    expect(loadConfig().wallet.depositReturnBaseUrl).toBe('http://localhost:3000');
+  });
+});
 
 describe('loadConfig: billing service', () => {
   it('defaults the billing gRPC URL to the in-cluster service', () => {

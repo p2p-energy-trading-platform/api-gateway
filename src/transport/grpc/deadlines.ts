@@ -29,6 +29,14 @@ export const grpcDeadlinesMs = {
   registrationValidateAssociation: 3_000,
   registrationReverify: 5_000,
   walletGetWallet: 3_000,
+  // Billing calls Stripe to create the Checkout session.
+  walletCreateDeposit: 10_000,
+  walletGetDeposit: 3_000,
+  walletRequestWithdrawal: 3_000,
+  walletListWithdrawals: 3_000,
+  walletCancelWithdrawal: 3_000,
+  // Billing verifies the signature and credits the wallet in one transaction.
+  walletConfirmDeposit: 10_000,
 } as const;
 
 export function getTimeoutOptions(timeoutMs: number = DEFAULT_GRPC_TIMEOUT_MS) {

@@ -150,6 +150,27 @@ export function parseAllowedAlgorithms(raw: string): string[] {
   return algorithms;
 }
 
+/*
+ * Stripe Checkout sends users back to FRONTEND_BASE_URL, or the first CORS origin when that is
+ * not set. Either way it must be an origin the gateway already trusts.
+ */
+export function parseWalletConfig(
+  env: Pick<RawEnvironment, 'FRONTEND_BASE_URL' | 'NODE_ENV'>,
+  corsOrigins: string[],
+): AppConfig['wallet'] {
+  const frontendBaseUrl = env.FRONTEND_BASE_URL?.trim() ?? '';
+  if (!frontendBaseUrl) {
+    return { depositReturnBaseUrl: corsOrigins[0] };
+  }
+
+  const [origin] = parseCorsOrigins(frontendBaseUrl, env.NODE_ENV);
+  if (origin === undefined || !corsOrigins.includes(origin)) {
+    throw new Error(`FRONTEND_BASE_URL must be one of CORS_ORIGINS: "${frontendBaseUrl}".`);
+  }
+
+  return { depositReturnBaseUrl: origin };
+}
+
 export function parseGoogleOAuthConfig(
   env: Pick<
     RawEnvironment,
@@ -287,6 +308,7 @@ export function loadConfig(): AppConfig {
       maxConnectionAgeMs: env.WS_MAX_CONNECTION_AGE_MS,
     },
 
+    wallet: parseWalletConfig(env, corsOrigins),
     iotLive: {
       streamTimeoutMs: env.IOT_LIVE_STREAM_TIMEOUT_MS,
       idleGraceMs: env.IOT_LIVE_IDLE_GRACE_MS,
