@@ -2,10 +2,7 @@ import { createServer, type Server } from 'node:http';
 
 import type { Registry } from 'prom-client';
 
-export function createMetricsServer(
-  registry: Registry,
-  onError: (error: unknown) => void,
-): Server {
+export function createMetricsServer(registry: Registry, onError: (error: unknown) => void): Server {
   return createServer((request, response) => {
     const path = new URL(request.url ?? '/', 'http://localhost').pathname;
 
