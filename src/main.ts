@@ -1,8 +1,9 @@
-import { createServer, type Server } from 'node:http';
+import type { Server } from 'node:http';
 
 import { buildApp } from './app.js';
 import { loadConfig } from './config/env.js';
 import type { AppConfig } from './config/types.js';
+import { createMetricsServer } from './observability/metrics-server.js';
 
 function closeServer(server: Server | undefined): Promise<void> {
   if (server === undefined) {
@@ -83,25 +84,8 @@ async function main(): Promise<void> {
    * Metrics are served on a separate, internal port. They reveal traffic and internals,
    * so they must never be part of the public app.
    */
-  metricsServer = createServer((req, res) => {
-    if (req.url !== '/metrics') {
-      res.statusCode = 404;
-      res.end();
-
-      return;
-    }
-
-    app.metrics.registry.metrics().then(
-      (body) => {
-        res.setHeader('content-type', app.metrics.registry.contentType);
-        res.end(body);
-      },
-      (error: unknown) => {
-        app.log.error({ err: error }, 'Failed to collect metrics');
-        res.statusCode = 500;
-        res.end();
-      },
-    );
+  metricsServer = createMetricsServer(app.metrics.registry, (error) => {
+    app.log.error({ err: error }, 'Failed to collect metrics');
   });
 
   metricsServer.on('error', (error) => {

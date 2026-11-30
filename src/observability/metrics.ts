@@ -30,6 +30,15 @@ export function createMetrics() {
     registers: [registry],
   });
 
+  // Requests whose clients disconnect before a response finishes are not observed by
+  // Fastify's onResponse hook. Keep them visible separately because they have no status code.
+  const httpAborted = new Counter({
+    name: 'http_requests_aborted_total',
+    help: 'HTTP requests whose clients disconnected before the response finished.',
+    labelNames: ['method', 'route'] as const,
+    registers: [registry],
+  });
+
   const rateLimitDecisions = new Counter({
     name: 'gateway_rate_limit_decisions_total',
     help: 'Rate-limit checks by policy and result.',
@@ -83,6 +92,7 @@ export function createMetrics() {
     httpRequests,
     httpDuration,
     httpInFlight,
+    httpAborted,
     rateLimitDecisions,
     rateLimitErrors,
     rateLimitDuration,
