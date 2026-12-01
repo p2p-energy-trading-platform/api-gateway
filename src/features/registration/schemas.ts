@@ -58,6 +58,17 @@ export const reverifyRegistrationSchema = {
   },
 };
 
+export const getMyRegistrationSchema = {
+  response: {
+    200: strictObject({
+      has_meter: Type.Boolean(),
+      registration_id: Type.Optional(Type.String()),
+      meter_id: Type.Optional(Type.String()),
+      approval_status: Type.Optional(Type.String()),
+    }),
+  },
+};
+
 export type InitiateMeterClaimBody = Static<typeof initiateMeterClaimSchema.body>;
 export type RegistrationIdParams = Static<typeof getRegistrationStatusSchema.params>;
 export type ValidateDeviceAssociationBody = Static<typeof validateDeviceAssociationSchema.body>;
