@@ -11,6 +11,7 @@ import {
   mapValidateDeviceAssociationResponse,
   mapReverifyRegistrationRequest,
   mapReverifyRegistrationResponse,
+  mapGetRegistrationByUserResponse,
 } from './mapper.js';
 import type {
   InitiateMeterClaimBody,
@@ -79,4 +80,13 @@ export async function reverifyRegistrationHandler(
   );
 
   return mapReverifyRegistrationResponse(grpcResponse);
+}
+
+export async function getMyRegistrationHandler(request: FastifyRequest) {
+  const grpcResponse = await request.server.grpcClients.registration.getRegistrationByUser(
+    { userReference: currentUserId(request) },
+    grpcDeadlinesMs.registrationGetByUser,
+  );
+
+  return mapGetRegistrationByUserResponse(grpcResponse);
 }
