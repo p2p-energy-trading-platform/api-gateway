@@ -88,3 +88,23 @@ export function mapReverifyRegistrationResponse(response: {
     status: response.status,
   };
 }
+
+// 5) GET: Registration of the signed-in user
+// gRPC Response → HTTP Response
+export function mapGetRegistrationByUserResponse(response: {
+  hasMeter: boolean;
+  registrationId: string;
+  meterId: string;
+  approvalStatus: string;
+}) {
+  if (!response.hasMeter) {
+    return { has_meter: false };
+  }
+
+  return {
+    has_meter: true,
+    registration_id: response.registrationId,
+    meter_id: response.meterId,
+    approval_status: response.approvalStatus,
+  };
+}
