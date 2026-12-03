@@ -35,6 +35,7 @@ export const grpcDeadlinesMs = {
   walletGetDeposit: 3_000,
   walletRequestWithdrawal: 3_000,
   walletListWithdrawals: 3_000,
+  walletListTransactions: 3_000,
   walletCancelWithdrawal: 3_000,
   // Billing verifies the signature and credits the wallet in one transaction.
   walletConfirmDeposit: 10_000,

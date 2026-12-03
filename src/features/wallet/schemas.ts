@@ -1,5 +1,6 @@
 import { Type, type Static } from 'typebox';
 
+import { pageResponseSchema, paginationProperties } from '../../common/pagination.js';
 import { isoDateTimeSchema, strictObject } from '../../common/validation.js';
 
 export const emptyQuerySchema = strictObject({});
@@ -104,6 +105,35 @@ export const listWithdrawalsResponseSchema = strictObject({
   withdrawals: Type.Array(withdrawalResponseSchema),
 });
 
+export const transactionTypeSchema = Type.Union([
+  Type.Literal('deposit'),
+  Type.Literal('withdrawal'),
+  Type.Literal('trade'),
+  Type.Literal('adjustment'),
+]);
+
+export const listTransactionsQuerySchema = strictObject({
+  ...paginationProperties,
+  type: Type.Optional(transactionTypeSchema),
+});
+
+/*
+ * One entry in the wallet's history. Pending deposits and withdrawals have not moved money
+ * yet, so they have no balanceAfter. amount is signed: positive into the wallet.
+ */
+export const transactionResponseSchema = strictObject({
+  id: Type.String(),
+  type: transactionTypeSchema,
+  status: Type.Union([Type.Literal('pending'), Type.Literal('completed')]),
+  amount: Type.Integer(),
+  balanceAfter: Type.Union([Type.Integer(), Type.Null()]),
+  // The deposit, withdrawal or trade id.
+  reference: Type.String(),
+  createdAt: isoDateTimeSchema,
+});
+
+export const listTransactionsResponseSchema = pageResponseSchema(transactionResponseSchema);
+
 export const stripeWebhookHeadersSchema = Type.Object({
   'stripe-signature': Type.String({ minLength: 1 }),
 });
@@ -118,6 +148,11 @@ export type DepositParams = Static<typeof depositParamsSchema>;
 export type DepositResponse = Static<typeof depositResponseSchema>;
 export type RequestWithdrawalBody = Static<typeof requestWithdrawalBodySchema>;
 export type WithdrawalParams = Static<typeof withdrawalParamsSchema>;
+export type TransactionType = Static<typeof transactionTypeSchema>;
+// The validator fills in the default limit.
+export type ListTransactionsQuery = Static<typeof listTransactionsQuerySchema> & { limit: number };
+export type TransactionResponse = Static<typeof transactionResponseSchema>;
+export type ListTransactionsResponse = Static<typeof listTransactionsResponseSchema>;
 export type ListWithdrawalsQuery = Static<typeof listWithdrawalsQuerySchema>;
 export type WithdrawalResponse = Static<typeof withdrawalResponseSchema>;
 export type ListWithdrawalsResponse = Static<typeof listWithdrawalsResponseSchema>;
