@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http';
 
-import type { Registry } from 'prom-client';
+import type { Registry } from '@prometheus-io/client';
 
 export function createMetricsServer(registry: Registry, onError: (error: unknown) => void): Server {
   return createServer((request, response) => {
