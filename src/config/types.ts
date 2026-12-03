@@ -26,6 +26,12 @@ export interface AppConfig {
     origins: string[];
   };
 
+  wallet: {
+    // Where Stripe Checkout sends users back to. Always a trusted CORS origin, never a URL a
+    // client supplies. Undefined when none is configured, which makes deposits fail.
+    depositReturnBaseUrl: string | undefined;
+  };
+
   iotLive: {
     // Each StreamHouseLive stream to the IoT service is reopened after this long.
     streamTimeoutMs: number;

@@ -34,4 +34,74 @@ export class WalletGrpcClient {
       throw toAppError(err);
     }
   }
+
+  async createDepositIntent(
+    params: Parameters<WalletClient['createDepositIntent']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.createDepositIntent(params, { timeoutMs });
+    } catch (err) {
+      this.log.error({ err }, 'Failed to create deposit');
+      throw toAppError(err);
+    }
+  }
+
+  async getDeposit(
+    params: Parameters<WalletClient['getDeposit']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.getDeposit(params, { timeoutMs });
+    } catch (err) {
+      throw toAppError(err);
+    }
+  }
+
+  async requestWithdrawal(
+    params: Parameters<WalletClient['requestWithdrawal']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.requestWithdrawal(params, { timeoutMs });
+    } catch (err) {
+      this.log.error({ err }, 'Failed to request withdrawal');
+      throw toAppError(err);
+    }
+  }
+
+  async listWithdrawals(
+    params: Parameters<WalletClient['listWithdrawals']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.listWithdrawals(params, { timeoutMs });
+    } catch (err) {
+      throw toAppError(err);
+    }
+  }
+
+  async cancelWithdrawal(
+    params: Parameters<WalletClient['cancelWithdrawal']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.cancelWithdrawal(params, { timeoutMs });
+    } catch (err) {
+      throw toAppError(err);
+    }
+  }
+
+  // Stripe webhooks carry no user, so no x-gridx-user-id is sent with this call.
+  async confirmDeposit(
+    params: Parameters<WalletClient['confirmDeposit']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.confirmDeposit(params, { timeoutMs });
+    } catch (err) {
+      this.log.error({ err }, 'Failed to confirm deposit from Stripe webhook');
+      throw toAppError(err);
+    }
+  }
 }
