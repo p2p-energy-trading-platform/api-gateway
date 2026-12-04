@@ -53,6 +53,10 @@ export const testConfig: AppConfig = {
     port: 9464,
   },
 
+  wallet: {
+    depositReturnBaseUrl: 'http://localhost:5173',
+  },
+
   grpc: {
     authServiceUrl: 'http://auth-service:50051',
     iotServiceUrl: 'http://iot-ingestion-dispatch:50051',
