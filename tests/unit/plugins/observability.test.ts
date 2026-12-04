@@ -3,6 +3,8 @@ import { Writable } from 'node:stream';
 import Fastify, { LogController } from 'fastify';
 import { describe, expect, it } from 'vitest';
 
+import { createMetricsServer } from '../../../src/observability/metrics-server.js';
+import { createMetrics } from '../../../src/observability/metrics.js';
 import observabilityPlugin from '../../../src/plugins/observability.js';
 
 /*
@@ -11,6 +13,10 @@ import observabilityPlugin from '../../../src/plugins/observability.js';
  */
 async function buildTestApp() {
   const lines: string[] = [];
+  let markSlowStarted!: () => void;
+  const slowStarted = new Promise<void>((resolve) => {
+    markSlowStarted = resolve;
+  });
 
   const stream = new Writable({
     write(chunk: Buffer, _encoding, callback) {
@@ -34,6 +40,11 @@ async function buildTestApp() {
   app.get('/boom', async () => {
     throw new Error('boom');
   });
+  app.get('/slow/:id', async () => {
+    markSlowStarted();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return { ok: true };
+  });
 
   await app.ready();
 
@@ -46,7 +57,7 @@ async function buildTestApp() {
 
   const completed = () => logs().filter((entry) => entry.msg === 'request completed');
 
-  return { app, logs, completed };
+  return { app, logs, completed, slowStarted };
 }
 
 describe('request log', () => {
@@ -195,6 +206,32 @@ describe('metrics', () => {
     await app.close();
   });
 
+  it('counts a client disconnect separately with a normalized route label', async () => {
+    const { app, slowStarted } = await buildTestApp();
+    await app.listen({ host: '127.0.0.1', port: 0 });
+
+    const address = app.server.address();
+    if (address === null || typeof address === 'string') {
+      throw new Error('Expected an ephemeral TCP listener');
+    }
+
+    const controller = new AbortController();
+    const response = fetch(`http://127.0.0.1:${address.port}/slow/user-secret`, {
+      signal: controller.signal,
+    }).catch(() => undefined);
+    await slowStarted;
+    controller.abort();
+    await response;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    const text = await app.metrics.registry.metrics();
+    expect(text).toContain('http_requests_aborted_total{method="GET",route="/slow/:id"} 1');
+    expect(text).not.toContain('user-secret');
+    expect(text).toMatch(/^http_requests_in_flight 0$/m);
+
+    await app.close();
+  });
+
   it('exposes default process metrics', async () => {
     const { app } = await buildTestApp();
 
@@ -203,5 +240,37 @@ describe('metrics', () => {
     expect(text).toContain('process_cpu_user_seconds_total');
 
     await app.close();
+  });
+
+  it('serves valid Prometheus exposition on GET /metrics', async () => {
+    const { registry } = createMetrics();
+    const server = createMetricsServer(registry, () => undefined);
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    if (address === null || typeof address === 'string') {
+      throw new Error('Expected an ephemeral TCP listener');
+    }
+
+    try {
+      const response = await fetch(`http://127.0.0.1:${address.port}/metrics`);
+      const body = await response.text();
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toContain('text/plain');
+      expect(body).toContain('# HELP http_requests_total');
+      expect(body).toContain('process_cpu_user_seconds_total');
+
+      const wrongMethod = await fetch(`http://127.0.0.1:${address.port}/metrics`, {
+        method: 'POST',
+      });
+      expect(wrongMethod.status).toBe(405);
+      expect(wrongMethod.headers.get('allow')).toBe('GET');
+
+      const wrongPath = await fetch(`http://127.0.0.1:${address.port}/user/metrics`);
+      expect(wrongPath.status).toBe(404);
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      );
+    }
   });
 });

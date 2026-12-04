@@ -6,6 +6,7 @@ import {
   getRegistrationStatusSchema,
   validateDeviceAssociationSchema,
   reverifyRegistrationSchema,
+  getMyRegistrationSchema,
 } from './schemas.js';
 
 import {
@@ -13,6 +14,7 @@ import {
   getRegistrationStatusHandler,
   validateDeviceAssociationHandler,
   reverifyRegistrationHandler,
+  getMyRegistrationHandler,
 } from './handler.js';
 
 //Import registration schemas here
@@ -54,5 +56,14 @@ export async function registerRegistrationRoutes(app: FastifyInstance): Promise<
       schema: reverifyRegistrationSchema,
     },
     reverifyRegistrationHandler,
+  );
+
+  router.get(
+    '/api/v1/registration/me',
+    {
+      config: { rateLimit: 'registration-check', auth: 'required' },
+      schema: getMyRegistrationSchema,
+    },
+    getMyRegistrationHandler,
   );
 }

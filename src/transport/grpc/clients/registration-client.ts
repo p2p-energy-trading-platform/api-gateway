@@ -59,4 +59,16 @@ export class RegistrationGrpcClient {
       throw toAppError(err);
     }
   }
+
+  // 5. Get registration by user
+  async getRegistrationByUser(
+    params: Parameters<Client<typeof DeviceRegistrationService>['getRegistrationByUser']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.getRegistrationByUser(params, { timeoutMs });
+    } catch (err) {
+      throw toAppError(err);
+    }
+  }
 }

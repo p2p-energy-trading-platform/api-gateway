@@ -125,3 +125,97 @@ describe('meter claim', () => {
     expect(response.json().error.code).toBe('CONFLICT');
   });
 });
+
+/*
+ * GET /api/v1/registration/me against a fake registration service.
+ */
+describe('my registration', () => {
+  let app: FastifyInstance | undefined;
+  let fake: Awaited<ReturnType<typeof startFakeRegistrationService>> | undefined;
+  let jwks: FakeJwks | undefined;
+  let requestedFor: string | undefined;
+
+  async function setup(getRegistrationByUser: RegistrationImplementation['getRegistrationByUser']) {
+    jwks = await startFakeJwks();
+    fake = await startFakeRegistrationService({ getRegistrationByUser });
+    app = await buildApp({
+      config: {
+        ...testConfig,
+        auth: {
+          ...testConfig.auth,
+          issuer: TEST_ISSUER,
+          audience: TEST_AUDIENCE,
+          jwksUri: jwks.url,
+        },
+        grpc: { ...testConfig.grpc, iotServiceUrl: fake.url },
+        rateLimit: { hashSecret: randomUUID() },
+      },
+      registerInfrastructure: true,
+    });
+    return app;
+  }
+
+  async function getMine(instance: FastifyInstance, signedIn = true) {
+    const headers: Record<string, string> = signedIn
+      ? { authorization: `Bearer ${await signAccessToken(jwks!.key, { subject: USER_ID })}` }
+      : {};
+    return instance.inject({ method: 'GET', url: '/api/v1/registration/me', headers });
+  }
+
+  afterEach(async () => {
+    await app?.close();
+    await fake?.close();
+    await jwks?.close();
+    app = undefined;
+    fake = undefined;
+    jwks = undefined;
+    requestedFor = undefined;
+  });
+
+  it('returns the registration of the signed-in user', async () => {
+    const instance = await setup(async (req) => {
+      requestedFor = req.userReference;
+      return {
+        hasMeter: true,
+        registrationId: 'reg-1',
+        meterId: 'SM-2',
+        approvalStatus: 'DEWA_APPROVAL_PENDING',
+      };
+    });
+
+    const response = await getMine(instance);
+
+    expect(response.statusCode).toBe(200);
+    expect(requestedFor).toBe(USER_ID);
+    expect(response.json()).toEqual({
+      has_meter: true,
+      registration_id: 'reg-1',
+      meter_id: 'SM-2',
+      approval_status: 'DEWA_APPROVAL_PENDING',
+    });
+  });
+
+  it('answers has_meter false when the user has no meter', async () => {
+    const instance = await setup(async () => ({
+      hasMeter: false,
+      registrationId: '',
+      meterId: '',
+      approvalStatus: '',
+    }));
+
+    const response = await getMine(instance);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ has_meter: false });
+  });
+
+  it('answers 401 without a sign-in', async () => {
+    const instance = await setup(async () => {
+      throw new Error('should not be called');
+    });
+
+    const response = await getMine(instance, false);
+
+    expect(response.statusCode).toBe(401);
+  });
+});
