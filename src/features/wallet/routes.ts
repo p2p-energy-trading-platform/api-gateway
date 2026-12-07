@@ -3,24 +3,31 @@ import type { FastifyInstance } from 'fastify';
 
 import {
   cancelWithdrawalHandler,
+  createCardSetupSessionHandler,
   createDepositHandler,
   getDepositHandler,
   getWalletHandler,
+  listPaymentMethodsHandler,
   listTransactionsHandler,
   listWithdrawalsHandler,
+  removePaymentMethodHandler,
   requestWithdrawalHandler,
+  setDefaultPaymentMethodHandler,
   stripeWebhookHandler,
 } from './handler.js';
 import {
+  cardSetupSessionResponseSchema,
   createDepositBodySchema,
   depositParamsSchema,
   depositResponseSchema,
   emptyQuerySchema,
   idempotencyHeadersSchema,
+  listPaymentMethodsResponseSchema,
   listTransactionsQuerySchema,
   listTransactionsResponseSchema,
   listWithdrawalsQuerySchema,
   listWithdrawalsResponseSchema,
+  paymentMethodParamsSchema,
   requestWithdrawalBodySchema,
   stripeWebhookHeadersSchema,
   stripeWebhookResponseSchema,
@@ -117,6 +124,46 @@ export async function registerWalletRoutes(app: FastifyInstance): Promise<void> 
       },
     },
     cancelWithdrawalHandler,
+  );
+
+  router.get(
+    '/api/v1/wallet/payment-methods',
+    {
+      config: { rateLimit: 'authenticated-read', auth: 'required' },
+      schema: {
+        querystring: emptyQuerySchema,
+        response: { 200: listPaymentMethodsResponseSchema },
+      },
+    },
+    listPaymentMethodsHandler,
+  );
+
+  router.post(
+    '/api/v1/wallet/payment-methods/setup-session',
+    {
+      config: { rateLimit: 'wallet-write', auth: 'required' },
+      // No body is read: Stripe only returns users to the trusted frontend.
+      schema: { response: { 201: cardSetupSessionResponseSchema } },
+    },
+    createCardSetupSessionHandler,
+  );
+
+  router.delete(
+    '/api/v1/wallet/payment-methods/:paymentMethodId',
+    {
+      config: { rateLimit: 'wallet-write', auth: 'required' },
+      schema: { params: paymentMethodParamsSchema },
+    },
+    removePaymentMethodHandler,
+  );
+
+  router.put(
+    '/api/v1/wallet/payment-methods/:paymentMethodId/default',
+    {
+      config: { rateLimit: 'wallet-write', auth: 'required' },
+      schema: { params: paymentMethodParamsSchema },
+    },
+    setDefaultPaymentMethodHandler,
   );
 
   // Stripe signs the exact request bytes, so this route keeps JSON as a raw Buffer. The

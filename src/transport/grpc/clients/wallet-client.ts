@@ -103,6 +103,48 @@ export class WalletGrpcClient {
     }
   }
 
+  async listPaymentMethods(timeoutMs = this.defaultTimeoutMs) {
+    try {
+      return await this.client.listPaymentMethods({}, { timeoutMs });
+    } catch (err) {
+      throw toAppError(err);
+    }
+  }
+
+  async createCardSetupSession(
+    params: Parameters<WalletClient['createCardSetupSession']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.createCardSetupSession(params, { timeoutMs });
+    } catch (err) {
+      this.log.error({ err }, 'Failed to create card setup session');
+      throw toAppError(err);
+    }
+  }
+
+  async removePaymentMethod(
+    params: Parameters<WalletClient['removePaymentMethod']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.removePaymentMethod(params, { timeoutMs });
+    } catch (err) {
+      throw toAppError(err);
+    }
+  }
+
+  async setDefaultPaymentMethod(
+    params: Parameters<WalletClient['setDefaultPaymentMethod']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.setDefaultPaymentMethod(params, { timeoutMs });
+    } catch (err) {
+      throw toAppError(err);
+    }
+  }
+
   // Stripe webhooks carry no user, so no x-gridx-user-id is sent with this call.
   async confirmDeposit(
     params: Parameters<WalletClient['confirmDeposit']>[0],

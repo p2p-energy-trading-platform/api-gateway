@@ -29,8 +29,13 @@ export const idempotencyHeadersSchema = Type.Object({
 // Whole minor units: 1 credit = 100 units.
 const amountSchema = Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER });
 
+// A card the user saved with Stripe. Billing checks it belongs to the caller.
+const paymentMethodIdSchema = Type.String({ pattern: '^pm_[A-Za-z0-9]{1,250}$' });
+
+// With paymentMethodId the saved card is charged at once instead of opening Stripe Checkout.
 export const createDepositBodySchema = strictObject({
   amount: amountSchema,
+  paymentMethodId: Type.Optional(paymentMethodIdSchema),
 });
 
 export const depositParamsSchema = strictObject({
@@ -134,6 +139,28 @@ export const transactionResponseSchema = strictObject({
 
 export const listTransactionsResponseSchema = pageResponseSchema(transactionResponseSchema);
 
+// Card details stay with Stripe; only what the user needs to recognise a card is shown.
+export const paymentMethodResponseSchema = strictObject({
+  id: Type.String(),
+  brand: Type.String(),
+  last4: Type.String(),
+  expMonth: Type.Integer({ minimum: 1, maximum: 12 }),
+  expYear: Type.Integer(),
+  isDefault: Type.Boolean(),
+});
+
+export const listPaymentMethodsResponseSchema = strictObject({
+  paymentMethods: Type.Array(paymentMethodResponseSchema),
+});
+
+export const cardSetupSessionResponseSchema = strictObject({
+  checkoutUrl: Type.String(),
+});
+
+export const paymentMethodParamsSchema = strictObject({
+  paymentMethodId: paymentMethodIdSchema,
+});
+
 export const stripeWebhookHeadersSchema = Type.Object({
   'stripe-signature': Type.String({ minLength: 1 }),
 });
@@ -156,4 +183,8 @@ export type ListTransactionsResponse = Static<typeof listTransactionsResponseSch
 export type ListWithdrawalsQuery = Static<typeof listWithdrawalsQuerySchema>;
 export type WithdrawalResponse = Static<typeof withdrawalResponseSchema>;
 export type ListWithdrawalsResponse = Static<typeof listWithdrawalsResponseSchema>;
+export type PaymentMethodResponse = Static<typeof paymentMethodResponseSchema>;
+export type ListPaymentMethodsResponse = Static<typeof listPaymentMethodsResponseSchema>;
+export type CardSetupSessionResponse = Static<typeof cardSetupSessionResponseSchema>;
+export type PaymentMethodParams = Static<typeof paymentMethodParamsSchema>;
 export type StripeWebhookHeaders = Static<typeof stripeWebhookHeadersSchema>;

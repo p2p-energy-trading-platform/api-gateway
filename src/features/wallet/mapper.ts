@@ -7,6 +7,7 @@ import {
   type DepositIntent as GrpcDeposit,
   type GetWalletResponse as GrpcGetWalletResponse,
   type ListTransactionsResponse as GrpcListTransactionsResponse,
+  type ListPaymentMethodsResponse as GrpcListPaymentMethodsResponse,
   type ListWithdrawalsResponse as GrpcListWithdrawalsResponse,
   type TransactionItem as GrpcTransaction,
   type Withdrawal as GrpcWithdrawal,
@@ -15,6 +16,7 @@ import {
 import { AppError } from '../../errors/app-error.js';
 import type {
   DepositResponse,
+  ListPaymentMethodsResponse,
   ListTransactionsResponse,
   ListWithdrawalsResponse,
   TransactionResponse,
@@ -152,5 +154,20 @@ export function mapListTransactionsResponse(
   return {
     items: result.transactions.map(mapTransaction),
     nextCursor: result.nextPageToken === '' ? null : result.nextPageToken,
+  };
+}
+
+export function mapListPaymentMethodsResponse(
+  result: GrpcListPaymentMethodsResponse,
+): ListPaymentMethodsResponse {
+  return {
+    paymentMethods: result.paymentMethods.map((card) => ({
+      id: card.paymentMethodId,
+      brand: card.brand,
+      last4: card.last4,
+      expMonth: card.expMonth,
+      expYear: card.expYear,
+      isDefault: card.isDefault,
+    })),
   };
 }

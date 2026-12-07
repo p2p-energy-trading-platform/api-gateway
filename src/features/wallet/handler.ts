@@ -5,20 +5,24 @@ import { grpcDeadlinesMs } from '../../transport/grpc/deadlines.js';
 import {
   mapDeposit,
   mapGetWalletResponse,
+  mapListPaymentMethodsResponse,
   mapListTransactionsResponse,
   mapListWithdrawalsResponse,
   mapWithdrawal,
   toBillingTransactionType,
 } from './mapper.js';
 import type {
+  CardSetupSessionResponse,
   CreateDepositBody,
   DepositParams,
   DepositResponse,
   IdempotencyHeaders,
+  ListPaymentMethodsResponse,
   ListTransactionsQuery,
   ListTransactionsResponse,
   ListWithdrawalsQuery,
   ListWithdrawalsResponse,
+  PaymentMethodParams,
   RequestWithdrawalBody,
   StripeWebhookHeaders,
   WalletResponse,
@@ -32,21 +36,28 @@ export async function getWalletHandler(request: FastifyRequest): Promise<WalletR
   return mapGetWalletResponse(result);
 }
 
+// Stripe only ever sends users back to the trusted frontend, never a client-chosen URL.
+function stripeReturnBaseUrl(request: FastifyRequest): string {
+  const returnBaseUrl = request.server.config.wallet.depositReturnBaseUrl;
+  if (returnBaseUrl === undefined) {
+    request.log.error('Stripe pages need FRONTEND_BASE_URL or CORS_ORIGINS to return to');
+    throw new AppError('INTERNAL_ERROR');
+  }
+  return returnBaseUrl;
+}
+
 export async function createDepositHandler(
   request: FastifyRequest<{ Body: CreateDepositBody; Headers: IdempotencyHeaders }>,
   reply: FastifyReply,
 ): Promise<DepositResponse> {
-  // Stripe only ever sends users back to the trusted frontend, never a client-chosen URL.
-  const returnBaseUrl = request.server.config.wallet.depositReturnBaseUrl;
-  if (returnBaseUrl === undefined) {
-    request.log.error('Deposits need FRONTEND_BASE_URL or CORS_ORIGINS for the Stripe return URL');
-    throw new AppError('INTERNAL_ERROR');
-  }
+  const returnBaseUrl = stripeReturnBaseUrl(request);
 
+  // With a saved card, a bank's 3-D Secure page also returns to successUrl.
   const result = await request.server.grpcClients.wallet.createDepositIntent(
     {
       idempotencyKey: request.headers['idempotency-key'],
       amount: BigInt(request.body.amount),
+      paymentMethodId: request.body.paymentMethodId ?? '',
       successUrl: `${returnBaseUrl}/wallet?deposit=success`,
       cancelUrl: `${returnBaseUrl}/wallet?deposit=cancelled`,
     },
@@ -117,6 +128,58 @@ export async function cancelWithdrawalHandler(
   );
 
   return mapWithdrawal(result.withdrawal);
+}
+
+export async function listPaymentMethodsHandler(
+  request: FastifyRequest,
+): Promise<ListPaymentMethodsResponse> {
+  const result = await request.server.grpcClients.wallet.listPaymentMethods(
+    grpcDeadlinesMs.walletListPaymentMethods,
+  );
+
+  return mapListPaymentMethodsResponse(result);
+}
+
+export async function createCardSetupSessionHandler(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<CardSetupSessionResponse> {
+  const returnBaseUrl = stripeReturnBaseUrl(request);
+
+  const result = await request.server.grpcClients.wallet.createCardSetupSession(
+    {
+      successUrl: `${returnBaseUrl}/wallet?card=added`,
+      cancelUrl: `${returnBaseUrl}/wallet?card=cancelled`,
+    },
+    grpcDeadlinesMs.walletCreateCardSetupSession,
+  );
+
+  reply.code(201);
+  return { checkoutUrl: result.checkoutUrl };
+}
+
+export async function removePaymentMethodHandler(
+  request: FastifyRequest<{ Params: PaymentMethodParams }>,
+  reply: FastifyReply,
+): Promise<void> {
+  await request.server.grpcClients.wallet.removePaymentMethod(
+    { paymentMethodId: request.params.paymentMethodId },
+    grpcDeadlinesMs.walletRemovePaymentMethod,
+  );
+
+  reply.code(204);
+}
+
+export async function setDefaultPaymentMethodHandler(
+  request: FastifyRequest<{ Params: PaymentMethodParams }>,
+  reply: FastifyReply,
+): Promise<void> {
+  await request.server.grpcClients.wallet.setDefaultPaymentMethod(
+    { paymentMethodId: request.params.paymentMethodId },
+    grpcDeadlinesMs.walletSetDefaultPaymentMethod,
+  );
+
+  reply.code(204);
 }
 
 // Billing verifies the signature against these exact bytes, so the body is passed on unparsed.
