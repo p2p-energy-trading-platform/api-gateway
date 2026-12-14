@@ -19,3 +19,106 @@ export const walletResponseSchema = strictObject({
 });
 
 export type WalletResponse = Static<typeof walletResponseSchema>;
+
+// Sent by the client, so a retried request reuses the same billing operation.
+export const idempotencyHeadersSchema = Type.Object({
+  'idempotency-key': Type.String({ pattern: '^[A-Za-z0-9_-]{8,64}$' }),
+});
+
+// Whole minor units: 1 credit = 100 units.
+const amountSchema = Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER });
+
+export const createDepositBodySchema = strictObject({
+  amount: amountSchema,
+});
+
+export const depositParamsSchema = strictObject({
+  depositId: Type.String({ format: 'uuid' }),
+});
+
+const depositStatusSchema = Type.Union([
+  Type.Literal('pending'),
+  Type.Literal('completed'),
+  Type.Literal('failed'),
+  Type.Literal('expired'),
+  Type.Literal('refunded'),
+  Type.Literal('disputed'),
+]);
+
+// chargeCurrency and chargeAmount are what Stripe charges, which billing decides, so the UI never
+// assumes a currency.
+export const depositResponseSchema = strictObject({
+  depositId: Type.String(),
+  status: depositStatusSchema,
+  amount: Type.Integer({ minimum: 0 }),
+  chargeCurrency: Type.String(),
+  chargeAmount: Type.Integer({ minimum: 0 }),
+  expiresAt: Type.Optional(isoDateTimeSchema),
+  createdAt: isoDateTimeSchema,
+  checkoutUrl: Type.Optional(Type.String()),
+});
+
+/*
+ * Payout details for an admin to pay the user manually, to a Sri Lankan bank account. The web
+ * app checks the same rules (frontend-web/src/features/wallet/schemas.ts) and sends the account
+ * number as digits only. \p{M} allows the vowel signs Sinhala and Tamil names are written with.
+ */
+export const withdrawalDestinationSchema = strictObject({
+  accountHolderName: Type.String({ pattern: "^\\p{L}[\\p{L}\\p{M} .'-]{1,99}$" }),
+  bankName: Type.String({ pattern: "^[\\p{L}\\d][\\p{L}\\p{M}\\d &.'()-]{1,99}$" }),
+  accountNumber: Type.String({ pattern: '^\\d{6,18}$' }),
+});
+
+export const requestWithdrawalBodySchema = strictObject({
+  amount: amountSchema,
+  destination: withdrawalDestinationSchema,
+});
+
+export const withdrawalParamsSchema = strictObject({
+  withdrawalId: Type.String({ format: 'uuid' }),
+});
+
+export const listWithdrawalsQuerySchema = strictObject({
+  limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100, default: 20 })),
+});
+
+const withdrawalStatusSchema = Type.Union([
+  Type.Literal('pending'),
+  Type.Literal('approved'),
+  Type.Literal('paid'),
+  Type.Literal('rejected'),
+  Type.Literal('cancelled'),
+  Type.Literal('failed'),
+]);
+
+// The bank details are never sent back.
+export const withdrawalResponseSchema = strictObject({
+  withdrawalId: Type.String(),
+  amount: Type.Integer({ minimum: 0 }),
+  status: withdrawalStatusSchema,
+  createdAt: isoDateTimeSchema,
+  updatedAt: isoDateTimeSchema,
+});
+
+export const listWithdrawalsResponseSchema = strictObject({
+  withdrawals: Type.Array(withdrawalResponseSchema),
+});
+
+export const stripeWebhookHeadersSchema = Type.Object({
+  'stripe-signature': Type.String({ minLength: 1 }),
+});
+
+export const stripeWebhookResponseSchema = strictObject({
+  received: Type.Literal(true),
+});
+
+export type IdempotencyHeaders = Static<typeof idempotencyHeadersSchema>;
+export type CreateDepositBody = Static<typeof createDepositBodySchema>;
+export type DepositParams = Static<typeof depositParamsSchema>;
+export type DepositResponse = Static<typeof depositResponseSchema>;
+export type RequestWithdrawalBody = Static<typeof requestWithdrawalBodySchema>;
+export type WithdrawalParams = Static<typeof withdrawalParamsSchema>;
+export type ListWithdrawalsQuery = Static<typeof listWithdrawalsQuerySchema>;
+export type WithdrawalResponse = Static<typeof withdrawalResponseSchema>;
+export type ListWithdrawalsResponse = Static<typeof listWithdrawalsResponseSchema>;
+export type StripeWebhookHeaders = Static<typeof stripeWebhookHeadersSchema>;

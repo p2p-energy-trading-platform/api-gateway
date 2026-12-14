@@ -14,6 +14,9 @@ interface RawEnvironment {
   BODY_LIMIT_BYTES: number;
   REQUEST_TIMEOUT_MS: number;
   CORS_ORIGINS: string;
+  WS_MAX_CONNECTION_AGE_MS: number;
+  IOT_LIVE_STREAM_TIMEOUT_MS: number;
+  IOT_LIVE_IDLE_GRACE_MS: number;
   COOKIE_SECURE: boolean;
   COOKIE_SAME_SITE: CookieSameSite;
   COOKIE_DOMAIN?: string;
@@ -42,6 +45,7 @@ interface RawEnvironment {
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_OAUTH_REDIRECT_URI?: string;
   FRONTEND_BASE_URL?: string;
+  MOBILE_OAUTH_REDIRECT_URI?: string;
 }
 
 const SUPPORTED_JWT_ALGORITHMS = ['EdDSA', 'ES256', 'RS256'];
@@ -146,18 +150,50 @@ export function parseAllowedAlgorithms(raw: string): string[] {
   return algorithms;
 }
 
+/*
+ * Stripe Checkout sends users back to FRONTEND_BASE_URL, or the first CORS origin when that is
+ * not set. Either way it must be an origin the gateway already trusts.
+ */
+export function parseWalletConfig(
+  env: Pick<RawEnvironment, 'FRONTEND_BASE_URL' | 'NODE_ENV'>,
+  corsOrigins: string[],
+): AppConfig['wallet'] {
+  const frontendBaseUrl = env.FRONTEND_BASE_URL?.trim() ?? '';
+  if (!frontendBaseUrl) {
+    return { depositReturnBaseUrl: corsOrigins[0] };
+  }
+
+  const [origin] = parseCorsOrigins(frontendBaseUrl, env.NODE_ENV);
+  if (origin === undefined || !corsOrigins.includes(origin)) {
+    throw new Error(`FRONTEND_BASE_URL must be one of CORS_ORIGINS: "${frontendBaseUrl}".`);
+  }
+
+  return { depositReturnBaseUrl: origin };
+}
+
 export function parseGoogleOAuthConfig(
   env: Pick<
     RawEnvironment,
-    'GOOGLE_CLIENT_ID' | 'GOOGLE_OAUTH_REDIRECT_URI' | 'FRONTEND_BASE_URL' | 'NODE_ENV'
+    | 'GOOGLE_CLIENT_ID'
+    | 'GOOGLE_OAUTH_REDIRECT_URI'
+    | 'FRONTEND_BASE_URL'
+    | 'MOBILE_OAUTH_REDIRECT_URI'
+    | 'NODE_ENV'
   >,
   corsOrigins: string[],
 ): AppConfig['googleOAuth'] {
   const clientId = env.GOOGLE_CLIENT_ID?.trim() ?? '';
   const redirectUri = env.GOOGLE_OAUTH_REDIRECT_URI?.trim() ?? '';
   const frontendBaseUrl = env.FRONTEND_BASE_URL?.trim() ?? '';
+  const mobileRedirectUri = env.MOBILE_OAUTH_REDIRECT_URI?.trim() ?? '';
 
   if (!clientId && !redirectUri && !frontendBaseUrl) {
+    if (mobileRedirectUri) {
+      throw new Error(
+        'MOBILE_OAUTH_REDIRECT_URI requires GOOGLE_CLIENT_ID, GOOGLE_OAUTH_REDIRECT_URI and FRONTEND_BASE_URL.',
+      );
+    }
+
     return undefined;
   }
 
@@ -189,7 +225,39 @@ export function parseGoogleOAuthConfig(
     throw new Error(`FRONTEND_BASE_URL must be one of CORS_ORIGINS: "${frontendBaseUrl}".`);
   }
 
-  return { clientId, redirectUri, frontendBaseUrl: frontendOrigin };
+  return {
+    clientId,
+    redirectUri,
+    frontendBaseUrl: frontendOrigin,
+    ...(mobileRedirectUri
+      ? { mobileRedirectUri: parseMobileRedirectUri(mobileRedirectUri, env.NODE_ENV) }
+      : {}),
+  };
+}
+
+const UNSAFE_MOBILE_REDIRECT_PROTOCOLS = ['javascript:', 'data:', 'file:', 'vbscript:', 'blob:'];
+
+/*
+ * The app's deep link (e.g. gridx://auth/google), or exp://… while developing in Expo Go.
+ * It comes only from config, never from the request, so sign-in results go only to this app link.
+ */
+function parseMobileRedirectUri(value: string, nodeEnv: string): string {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(`MOBILE_OAUTH_REDIRECT_URI is not a valid URL: "${value}".`);
+  }
+
+  if (UNSAFE_MOBILE_REDIRECT_PROTOCOLS.includes(url.protocol)) {
+    throw new Error(`MOBILE_OAUTH_REDIRECT_URI must not use the ${url.protocol} scheme.`);
+  }
+
+  if (nodeEnv === 'production' && url.protocol === 'http:') {
+    throw new Error('MOBILE_OAUTH_REDIRECT_URI must not use http in production.');
+  }
+
+  return value;
 }
 
 function validateCookieConfig(env: RawEnvironment): void {
@@ -234,6 +302,16 @@ export function loadConfig(): AppConfig {
 
     cors: {
       origins: corsOrigins,
+    },
+
+    websocket: {
+      maxConnectionAgeMs: env.WS_MAX_CONNECTION_AGE_MS,
+    },
+
+    wallet: parseWalletConfig(env, corsOrigins),
+    iotLive: {
+      streamTimeoutMs: env.IOT_LIVE_STREAM_TIMEOUT_MS,
+      idleGraceMs: env.IOT_LIVE_IDLE_GRACE_MS,
     },
 
     cookies: {

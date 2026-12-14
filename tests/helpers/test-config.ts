@@ -24,6 +24,15 @@ export const testConfig: AppConfig = {
     origins: ['http://localhost:5173'],
   },
 
+  websocket: {
+    maxConnectionAgeMs: 900_000,
+  },
+
+  iotLive: {
+    streamTimeoutMs: 1_800_000,
+    idleGraceMs: 10_000,
+  },
+
   cookies: {
     secure: true,
     sameSite: 'lax',
@@ -42,6 +51,10 @@ export const testConfig: AppConfig = {
   metrics: {
     host: '127.0.0.1',
     port: 9464,
+  },
+
+  wallet: {
+    depositReturnBaseUrl: 'http://localhost:5173',
   },
 
   grpc: {

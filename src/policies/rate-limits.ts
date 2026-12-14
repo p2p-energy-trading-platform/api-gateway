@@ -22,10 +22,14 @@ export const rateLimitPolicies = {
   'auth-kyc-submit': { limit: 10, windowMs: ONE_MINUTE_MS },
   'auth-kyc-nic-ocr': { limit: 5, windowMs: ONE_MINUTE_MS },
   'auth-google': { limit: 20, windowMs: ONE_MINUTE_MS },
+  'auth-google-exchange': { limit: 10, windowMs: ONE_MINUTE_MS },
   'registration-claim': { limit: 10, windowMs: ONE_MINUTE_MS },
   'registration-check': { limit: 10, windowMs: ONE_MINUTE_MS },
   'registration-reverify': { limit: 50, windowMs: ONE_MINUTE_MS },
   'websocket-connect': { limit: 20, windowMs: ONE_MINUTE_MS },
+  'wallet-write': { limit: 20, windowMs: ONE_MINUTE_MS },
+  // Stripe retries in bursts after an outage, from addresses shared by many accounts.
+  'stripe-webhook': { limit: 300, windowMs: ONE_MINUTE_MS },
 } as const satisfies Record<string, RateLimitPolicy>;
 
 export type RateLimitPolicyName = keyof typeof rateLimitPolicies;

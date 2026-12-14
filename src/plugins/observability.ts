@@ -44,6 +44,11 @@ const observabilityPlugin: FastifyPluginAsync = async (app) => {
   app.addHook('onRequestAbort', async (request) => {
     if (inFlight.delete(request)) {
       metrics.httpInFlight.dec();
+      metrics.httpAborted.inc({
+        method: request.method,
+        // Keep the same bounded route template label used for completed requests.
+        route: request.routeOptions.url ?? 'not_found',
+      });
     }
   });
 
