@@ -28,6 +28,7 @@ export const grpcDeadlinesMs = {
   registrationGetStatus: 3_000,
   registrationValidateAssociation: 3_000,
   registrationReverify: 5_000,
+  registrationGetByUser: 3_000,
   walletGetWallet: 3_000,
   // Billing calls Stripe to create the Checkout session.
   walletCreateDeposit: 10_000,

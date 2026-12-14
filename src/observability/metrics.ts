@@ -1,4 +1,4 @@
-import { Counter, Gauge, Histogram, Registry, collectDefaultMetrics } from 'prom-client';
+import { Counter, Gauge, Histogram, Registry, collectDefaultMetrics } from '@prometheus-io/client';
 
 const HTTP_LABELS = ['method', 'route', 'status_code'] as const;
 
@@ -27,6 +27,15 @@ export function createMetrics() {
   const httpInFlight = new Gauge({
     name: 'http_requests_in_flight',
     help: 'HTTP requests currently being handled.',
+    registers: [registry],
+  });
+
+  // Requests whose clients disconnect before a response finishes are not observed by
+  // Fastify's onResponse hook. Keep them visible separately because they have no status code.
+  const httpAborted = new Counter({
+    name: 'http_requests_aborted_total',
+    help: 'HTTP requests whose clients disconnected before the response finished.',
+    labelNames: ['method', 'route'] as const,
     registers: [registry],
   });
 
@@ -83,6 +92,7 @@ export function createMetrics() {
     httpRequests,
     httpDuration,
     httpInFlight,
+    httpAborted,
     rateLimitDecisions,
     rateLimitErrors,
     rateLimitDuration,
