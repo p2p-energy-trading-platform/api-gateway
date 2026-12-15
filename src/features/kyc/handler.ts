@@ -10,7 +10,12 @@ import type {
   KycUploadUrlResponse,
 } from './schemas.js';
 
-import { mapKycSubmitResponse, mapKycUploadUrlResponse } from './mapper.js';
+import {
+  formatDateOfBirth,
+  mapKycSubmissionViewResponse,
+  mapKycSubmitResponse,
+  mapKycUploadUrlResponse,
+} from './mapper.js';
 
 export async function createKycNicOcrHandler(
   request: FastifyRequest<{ Body: KycNicOcrBody }>,
@@ -20,37 +25,9 @@ export async function createKycNicOcrHandler(
     grpcDeadlinesMs.authKycNicOcr,
   );
 
-  const date = result.dateOfBirth;
-  const dateOfBirth = (() => {
-    if (
-      !date ||
-      !Number.isInteger(date.year) ||
-      date.year < 1 ||
-      date.year > 9999 ||
-      !Number.isInteger(date.month) ||
-      date.month < 1 ||
-      date.month > 12 ||
-      !Number.isInteger(date.day) ||
-      date.day < 1
-    ) {
-      return '';
-    }
-
-    const isLeapYear = date.year % 4 === 0 && (date.year % 100 !== 0 || date.year % 400 === 0);
-    const daysInMonth = [31, isLeapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][
-      date.month - 1
-    ];
-
-    if (daysInMonth === undefined || date.day > daysInMonth) {
-      return '';
-    }
-
-    return `${String(date.year).padStart(4, '0')}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`;
-  })();
-
   return {
     fullName: result.fullName,
-    dateOfBirth,
+    dateOfBirth: formatDateOfBirth(result.dateOfBirth),
     nicNumber: result.nicNumber,
   };
 }
@@ -86,4 +63,13 @@ export async function submitKycHandler(
   reply.code(201);
 
   return mapKycSubmitResponse(result);
+}
+
+export async function getKycSubmissionHandler(request: FastifyRequest) {
+  const result = await request.server.grpcClients.auth.getKycSubmission(
+    {},
+    grpcDeadlinesMs.authGetKycSubmission,
+  );
+
+  return mapKycSubmissionViewResponse(result);
 }
