@@ -378,57 +378,6 @@ describe('KYC routes', () => {
         state: 'REJECTED',
         rejectionReason: 'Document unreadable',
       });
-
-      describe('GET /api/v1/kyc', () => {
-        it('returns the authenticated user read-only KYC submission details', async () => {
-          const instance = await setup();
-
-          const response = await instance.inject({
-            method: 'GET',
-            url: GET_SUBMISSION_URL,
-            headers: await authHeaders(),
-          });
-
-          expect(response.statusCode).toBe(200);
-          expect(response.json()).toEqual({
-            id: 'kyc-123',
-            fullName: 'Jane Doe',
-            dateOfBirth: '1998-04-12',
-            nicNumber: '199812345678',
-            state: 'PENDING',
-            createdAt: '2026-10-13T10:00:00.000Z',
-            updatedAt: '2026-10-13T10:00:00.000Z',
-          });
-          expect(received).toEqual([{ userId: USER_ID, request: {} }]);
-        });
-
-        it('returns null when the user has not submitted KYC', async () => {
-          const instance = await setup({
-            getKycSubmission: () => ({}),
-          });
-
-          const response = await instance.inject({
-            method: 'GET',
-            url: GET_SUBMISSION_URL,
-            headers: await authHeaders(),
-          });
-
-          expect(response.statusCode).toBe(200);
-          expect(response.json()).toBeNull();
-        });
-
-        it('requires authentication', async () => {
-          const instance = await setup();
-
-          const response = await instance.inject({
-            method: 'GET',
-            url: GET_SUBMISSION_URL,
-          });
-
-          expect(response.statusCode).toBe(401);
-          expect(received).toHaveLength(0);
-        });
-      });
     });
 
     it('returns 401 without an access token', async () => {
@@ -513,6 +462,57 @@ describe('KYC routes', () => {
 
       expect(response.statusCode).toBe(500);
       expect(response.json().error.code).toBe('INTERNAL_ERROR');
+    });
+  });
+
+  describe('GET /api/v1/kyc', () => {
+    it('returns the authenticated user read-only KYC submission details', async () => {
+      const instance = await setup();
+
+      const response = await instance.inject({
+        method: 'GET',
+        url: GET_SUBMISSION_URL,
+        headers: await authHeaders(),
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({
+        id: 'kyc-123',
+        fullName: 'Jane Doe',
+        dateOfBirth: '1998-04-12',
+        nicNumber: '199812345678',
+        state: 'PENDING',
+        createdAt: '2026-10-13T10:00:00.000Z',
+        updatedAt: '2026-10-13T10:00:00.000Z',
+      });
+      expect(received).toEqual([{ userId: USER_ID, request: {} }]);
+    });
+
+    it('returns null when the user has not submitted KYC', async () => {
+      const instance = await setup({
+        getKycSubmission: () => ({}),
+      });
+
+      const response = await instance.inject({
+        method: 'GET',
+        url: GET_SUBMISSION_URL,
+        headers: await authHeaders(),
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toBeNull();
+    });
+
+    it('requires authentication', async () => {
+      const instance = await setup();
+
+      const response = await instance.inject({
+        method: 'GET',
+        url: GET_SUBMISSION_URL,
+      });
+
+      expect(response.statusCode).toBe(401);
+      expect(received).toHaveLength(0);
     });
   });
 });
