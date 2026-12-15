@@ -56,9 +56,15 @@ export function mapKycSubmissionViewResponse(
   const { year, month, day } = submission.dateOfBirth;
   const date = new Date(Date.UTC(year, month - 1, day));
   if (
-    !Number.isInteger(year) || year < 1 || year > 9999 ||
-    !Number.isInteger(month) || month < 1 || month > 12 ||
-    !Number.isInteger(day) || day < 1 || day > 31 ||
+    !Number.isInteger(year) ||
+    year < 1 ||
+    year > 9999 ||
+    !Number.isInteger(month) ||
+    month < 1 ||
+    month > 12 ||
+    !Number.isInteger(day) ||
+    day < 1 ||
+    day > 31 ||
     date.getUTCFullYear() !== year ||
     date.getUTCMonth() !== month - 1 ||
     date.getUTCDate() !== day
