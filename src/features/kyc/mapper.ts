@@ -46,9 +46,9 @@ export function mapKycSubmissionViewResponse(
   result: GrpcGetKycSubmissionResponse,
 ): KycSubmissionViewResponse | null {
   const submission = result.submission;
-  const state = submission ? KYC_STATE_NAMES[submission.state] : undefined;
-
   if (!submission) return null;
+
+  const state = mapKycState(submission.state);
   if (!state || !submission.createdAt || !submission.updatedAt || !submission.dateOfBirth) {
     throw new AppError('INTERNAL_ERROR');
   }
