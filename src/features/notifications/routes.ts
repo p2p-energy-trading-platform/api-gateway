@@ -86,7 +86,6 @@ export async function registerNotificationRoutes(app: FastifyInstance): Promise<
   registerUserEventForwarding(app);
 }
 
-
 function registerUserEventForwarding(app: FastifyInstance): void {
   if (!app.hasDecorator('realtime')) {
     return;

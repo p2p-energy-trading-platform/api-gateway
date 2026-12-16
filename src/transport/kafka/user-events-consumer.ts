@@ -17,7 +17,6 @@ export interface UserEventsConsumerOptions {
   onMessage: (value: Buffer | null) => void;
 }
 
-
 export class UserEventsConsumer {
   private consumer: KafkaJS.Consumer | undefined;
   private stopped = false;
