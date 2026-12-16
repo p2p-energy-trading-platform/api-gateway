@@ -51,6 +51,10 @@ const ALL_SCHEMA_KEYS = [
   'IOT_SERVICE_GRPC_URL',
   'BILLING_SERVICE_GRPC_URL',
   'NOTIFICATION_SERVICE_GRPC_URL',
+  'KAFKA_BROKERS',
+  'KAFKA_CLIENT_ID',
+  'KAFKA_GROUP_ID',
+  'KAFKA_USER_EVENTS_TOPIC',
 ];
 
 let originalEnv: NodeJS.ProcessEnv;
@@ -132,6 +136,25 @@ describe('loadConfig: billing service', () => {
     setEnv({ ...REQUIRED_ENV, BILLING_SERVICE_GRPC_URL: '' });
 
     expect(() => loadConfig()).toThrowError(/BILLING_SERVICE_GRPC_URL/);
+  });
+});
+
+describe('loadConfig: kafka', () => {
+  it('turns live notifications off when KAFKA_BROKERS is not set', () => {
+    setEnv({ ...REQUIRED_ENV });
+
+    expect(loadConfig().kafka).toEqual({
+      brokers: [],
+      clientId: 'gridx-api-gateway',
+      groupId: 'gridx-api-gateway',
+      userEventsTopic: 'realtime.user-events.v1',
+    });
+  });
+
+  it('splits KAFKA_BROKERS into a list', () => {
+    setEnv({ ...REQUIRED_ENV, KAFKA_BROKERS: 'kafka-1:29092, kafka-2:29092' });
+
+    expect(loadConfig().kafka.brokers).toEqual(['kafka-1:29092', 'kafka-2:29092']);
   });
 });
 
