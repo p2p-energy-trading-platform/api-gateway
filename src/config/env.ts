@@ -30,6 +30,7 @@ interface RawEnvironment {
   AUTH_SERVICE_GRPC_URL: string;
   IOT_SERVICE_GRPC_URL: string;
   BILLING_SERVICE_GRPC_URL: string;
+  NOTIFICATION_SERVICE_GRPC_URL: string;
   GRPC_DEFAULT_TIMEOUT_MS: number;
   GRPC_TLS_ENABLED: boolean;
   GRPC_TLS_CA_PATH?: string;
@@ -339,6 +340,7 @@ export function loadConfig(): AppConfig {
       authServiceUrl: env.AUTH_SERVICE_GRPC_URL,
       iotServiceUrl: env.IOT_SERVICE_GRPC_URL,
       billingServiceUrl: env.BILLING_SERVICE_GRPC_URL,
+      notificationServiceUrl: env.NOTIFICATION_SERVICE_GRPC_URL,
       defaultTimeoutMs: env.GRPC_DEFAULT_TIMEOUT_MS,
       tls: {
         enabled: env.GRPC_TLS_ENABLED,
