@@ -1,0 +1,112 @@
+import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import type { FastifyInstance } from 'fastify';
+
+import { UserEventsConsumer } from '../../transport/kafka/user-events-consumer.js';
+import {
+  archiveNotificationHandler,
+  getUnreadCountHandler,
+  listNotificationsHandler,
+  markAllAsReadHandler,
+  markAsReadHandler,
+} from './handler.js';
+import {
+  emptyQuerySchema,
+  listNotificationsQuerySchema,
+  listNotificationsResponseSchema,
+  markAllAsReadBodySchema,
+  markAsReadBodySchema,
+  notificationParamsSchema,
+  unreadCountResponseSchema,
+} from './schemas.js';
+import { createUserEventForwarder } from './realtime.js';
+
+export async function registerNotificationRoutes(app: FastifyInstance): Promise<void> {
+  const router = app.withTypeProvider<TypeBoxTypeProvider>();
+
+  router.get(
+    '/api/v1/notifications',
+    {
+      config: { rateLimit: 'authenticated-read', auth: 'required' },
+      schema: {
+        querystring: listNotificationsQuerySchema,
+        response: { 200: listNotificationsResponseSchema },
+      },
+    },
+    listNotificationsHandler,
+  );
+
+  router.get(
+    '/api/v1/notifications/unread-count',
+    {
+      config: { rateLimit: 'authenticated-read', auth: 'required' },
+      schema: {
+        querystring: emptyQuerySchema,
+        response: { 200: unreadCountResponseSchema },
+      },
+    },
+    getUnreadCountHandler,
+  );
+
+  router.post(
+    '/api/v1/notifications/read',
+    {
+      config: { rateLimit: 'authenticated-write', auth: 'required' },
+      schema: {
+        body: markAsReadBodySchema,
+        response: { 200: unreadCountResponseSchema },
+      },
+    },
+    markAsReadHandler,
+  );
+
+  router.post(
+    '/api/v1/notifications/read-all',
+    {
+      config: { rateLimit: 'authenticated-write', auth: 'required' },
+      schema: {
+        body: markAllAsReadBodySchema,
+        response: { 200: unreadCountResponseSchema },
+      },
+    },
+    markAllAsReadHandler,
+  );
+
+  router.delete(
+    '/api/v1/notifications/:id',
+    {
+      config: { rateLimit: 'authenticated-write', auth: 'required' },
+      schema: {
+        params: notificationParamsSchema,
+        querystring: emptyQuerySchema,
+      },
+    },
+    archiveNotificationHandler,
+  );
+
+  registerUserEventForwarding(app);
+}
+
+function registerUserEventForwarding(app: FastifyInstance): void {
+  if (!app.hasDecorator('realtime')) {
+    return;
+  }
+
+  if (app.config.kafka.brokers.length === 0) {
+    app.log.warn('KAFKA_BROKERS is not set: live notifications on user.self are off');
+    return;
+  }
+
+  const forward = createUserEventForwarder({
+    publish: (key, event, payload) => app.realtime.publish(key, event, payload),
+    log: app.log,
+  });
+
+  const consumer = new UserEventsConsumer({
+    config: app.config.kafka,
+    log: app.log,
+    onMessage: (value) => app.metrics.userEvents.inc({ result: forward(value) }),
+  });
+
+  app.addHook('onReady', async () => consumer.start());
+  app.addHook('onClose', async () => consumer.stop());
+}
