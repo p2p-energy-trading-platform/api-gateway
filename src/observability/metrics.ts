@@ -87,6 +87,13 @@ export function createMetrics() {
     registers: [registry],
   });
 
+  const userEvents = new Counter({
+    name: 'gateway_user_events_total',
+    help: 'Events from realtime.user-events.v1 by result (delivered, no_subscribers, ignored, invalid).',
+    labelNames: ['result'] as const,
+    registers: [registry],
+  });
+
   return {
     registry,
     httpRequests,
@@ -100,6 +107,7 @@ export function createMetrics() {
     wsConnections,
     wsSubscriptions,
     wsCloses,
+    userEvents,
   };
 }
 

@@ -50,6 +50,11 @@ const ALL_SCHEMA_KEYS = [
   'FRONTEND_BASE_URL',
   'IOT_SERVICE_GRPC_URL',
   'BILLING_SERVICE_GRPC_URL',
+  'NOTIFICATION_SERVICE_GRPC_URL',
+  'KAFKA_BROKERS',
+  'KAFKA_CLIENT_ID',
+  'KAFKA_GROUP_ID',
+  'KAFKA_USER_EVENTS_TOPIC',
 ];
 
 let originalEnv: NodeJS.ProcessEnv;
@@ -131,6 +136,45 @@ describe('loadConfig: billing service', () => {
     setEnv({ ...REQUIRED_ENV, BILLING_SERVICE_GRPC_URL: '' });
 
     expect(() => loadConfig()).toThrowError(/BILLING_SERVICE_GRPC_URL/);
+  });
+});
+
+describe('loadConfig: kafka', () => {
+  it('turns live notifications off when KAFKA_BROKERS is not set', () => {
+    setEnv({ ...REQUIRED_ENV });
+
+    expect(loadConfig().kafka).toEqual({
+      brokers: [],
+      clientId: 'gridx-api-gateway',
+      groupId: 'gridx-api-gateway',
+      userEventsTopic: 'realtime.user-events.v1',
+    });
+  });
+
+  it('splits KAFKA_BROKERS into a list', () => {
+    setEnv({ ...REQUIRED_ENV, KAFKA_BROKERS: 'kafka-1:29092, kafka-2:29092' });
+
+    expect(loadConfig().kafka.brokers).toEqual(['kafka-1:29092', 'kafka-2:29092']);
+  });
+});
+
+describe('loadConfig: notification service', () => {
+  it('defaults the notification gRPC URL to the in-cluster service', () => {
+    setEnv({ ...REQUIRED_ENV });
+
+    expect(loadConfig().grpc.notificationServiceUrl).toBe('http://notification-service:50051');
+  });
+
+  it('reads NOTIFICATION_SERVICE_GRPC_URL', () => {
+    setEnv({ ...REQUIRED_ENV, NOTIFICATION_SERVICE_GRPC_URL: 'http://localhost:50057' });
+
+    expect(loadConfig().grpc.notificationServiceUrl).toBe('http://localhost:50057');
+  });
+
+  it('rejects an empty NOTIFICATION_SERVICE_GRPC_URL', () => {
+    setEnv({ ...REQUIRED_ENV, NOTIFICATION_SERVICE_GRPC_URL: '' });
+
+    expect(() => loadConfig()).toThrowError(/NOTIFICATION_SERVICE_GRPC_URL/);
   });
 });
 

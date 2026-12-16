@@ -30,6 +30,11 @@ interface RawEnvironment {
   AUTH_SERVICE_GRPC_URL: string;
   IOT_SERVICE_GRPC_URL: string;
   BILLING_SERVICE_GRPC_URL: string;
+  NOTIFICATION_SERVICE_GRPC_URL: string;
+  KAFKA_BROKERS: string;
+  KAFKA_CLIENT_ID: string;
+  KAFKA_GROUP_ID: string;
+  KAFKA_USER_EVENTS_TOPIC: string;
   GRPC_DEFAULT_TIMEOUT_MS: number;
   GRPC_TLS_ENABLED: boolean;
   GRPC_TLS_CA_PATH?: string;
@@ -335,10 +340,20 @@ export function loadConfig(): AppConfig {
       port: env.METRICS_PORT,
     },
 
+    kafka: {
+      brokers: env.KAFKA_BROKERS.split(',')
+        .map((broker) => broker.trim())
+        .filter(Boolean),
+      clientId: env.KAFKA_CLIENT_ID,
+      groupId: env.KAFKA_GROUP_ID,
+      userEventsTopic: env.KAFKA_USER_EVENTS_TOPIC,
+    },
+
     grpc: {
       authServiceUrl: env.AUTH_SERVICE_GRPC_URL,
       iotServiceUrl: env.IOT_SERVICE_GRPC_URL,
       billingServiceUrl: env.BILLING_SERVICE_GRPC_URL,
+      notificationServiceUrl: env.NOTIFICATION_SERVICE_GRPC_URL,
       defaultTimeoutMs: env.GRPC_DEFAULT_TIMEOUT_MS,
       tls: {
         enabled: env.GRPC_TLS_ENABLED,

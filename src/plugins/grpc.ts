@@ -7,12 +7,14 @@ import { AuthGrpcClient } from '../transport/grpc/clients/auth-client.js';
 import { RegistrationGrpcClient } from '../transport/grpc/clients/registration-client.js';
 import { IotGrpcClient } from '../transport/grpc/clients/iot-client.js';
 import { WalletGrpcClient } from '../transport/grpc/clients/wallet-client.js';
+import { NotificationGrpcClient } from '../transport/grpc/clients/notification-client.js';
 
 export interface GrpcClients {
   auth: AuthGrpcClient;
   registration: RegistrationGrpcClient;
   iot: IotGrpcClient;
   wallet: WalletGrpcClient;
+  notification: NotificationGrpcClient;
 }
 
 const grpcPlugin: FastifyPluginAsync = fp(async (fastify) => {
@@ -65,10 +67,19 @@ const grpcPlugin: FastifyPluginAsync = fp(async (fastify) => {
     ],
   });
 
+  const notificationTransport = createGrpcTransport({
+    baseUrl: fastify.config.grpc.notificationServiceUrl,
+    ...(tlsOptions ? { nodeOptions: tlsOptions } : {}),
+    interceptors: [
+      createHeaderPropagationInterceptor(() => fastify.requestContext?.get?.('tracing')),
+    ],
+  });
+
   fastify.decorate('grpcClients', {
     auth: new AuthGrpcClient(authTransport, fastify.log),
     iot: new IotGrpcClient(iotTransport, fastify.log),
     wallet: new WalletGrpcClient(billingTransport, fastify.log),
+    notification: new NotificationGrpcClient(notificationTransport, fastify.log),
     registration: new RegistrationGrpcClient(registraionTransport),
   });
 });
