@@ -1,6 +1,7 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { FastifyInstance } from 'fastify';
 
+import { UserEventsConsumer } from '../../transport/kafka/user-events-consumer.js';
 import {
   archiveNotificationHandler,
   getUnreadCountHandler,
@@ -17,6 +18,7 @@ import {
   notificationParamsSchema,
   unreadCountResponseSchema,
 } from './schemas.js';
+import { createUserEventForwarder } from './realtime.js';
 
 export async function registerNotificationRoutes(app: FastifyInstance): Promise<void> {
   const router = app.withTypeProvider<TypeBoxTypeProvider>();
@@ -80,4 +82,32 @@ export async function registerNotificationRoutes(app: FastifyInstance): Promise<
     },
     archiveNotificationHandler,
   );
+
+  registerUserEventForwarding(app);
+}
+
+
+function registerUserEventForwarding(app: FastifyInstance): void {
+  if (!app.hasDecorator('realtime')) {
+    return;
+  }
+
+  if (app.config.kafka.brokers.length === 0) {
+    app.log.warn('KAFKA_BROKERS is not set: live notifications on user.self are off');
+    return;
+  }
+
+  const forward = createUserEventForwarder({
+    publish: (key, event, payload) => app.realtime.publish(key, event, payload),
+    log: app.log,
+  });
+
+  const consumer = new UserEventsConsumer({
+    config: app.config.kafka,
+    log: app.log,
+    onMessage: (value) => app.metrics.userEvents.inc({ result: forward(value) }),
+  });
+
+  app.addHook('onReady', async () => consumer.start());
+  app.addHook('onClose', async () => consumer.stop());
 }
