@@ -151,6 +151,29 @@ export const envSchema = {
       default: 'http://billing-wallet-service:50051',
     },
 
+    KAFKA_BROKERS: {
+      type: 'string',
+      default: '',
+    },
+
+    KAFKA_CLIENT_ID: {
+      type: 'string',
+      minLength: 1,
+      default: 'gridx-api-gateway',
+    },
+
+    KAFKA_GROUP_ID: {
+      type: 'string',
+      minLength: 1,
+      default: 'gridx-api-gateway',
+    },
+
+    KAFKA_USER_EVENTS_TOPIC: {
+      type: 'string',
+      minLength: 1,
+      default: 'realtime.user-events.v1',
+    },
+
     NOTIFICATION_SERVICE_GRPC_URL: {
       type: 'string',
       minLength: 1,

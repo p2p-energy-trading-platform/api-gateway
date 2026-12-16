@@ -60,6 +60,14 @@ export interface AppConfig {
     hashSecret: string;
   };
 
+  kafka: {
+    // Empty turns live notifications off.
+    brokers: string[];
+    clientId: string;
+    groupId: string;
+    userEventsTopic: string;
+  };
+
   grpc: {
     authServiceUrl: string;
     iotServiceUrl: string;
