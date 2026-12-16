@@ -151,6 +151,12 @@ export const envSchema = {
       default: 'http://billing-wallet-service:50051',
     },
 
+    NOTIFICATION_SERVICE_GRPC_URL: {
+      type: 'string',
+      minLength: 1,
+      default: 'http://notification-service:50051',
+    },
+
     AUTH_ISSUER: {
       type: 'string',
       minLength: 1,

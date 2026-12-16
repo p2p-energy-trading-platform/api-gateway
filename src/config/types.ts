@@ -64,6 +64,7 @@ export interface AppConfig {
     authServiceUrl: string;
     iotServiceUrl: string;
     billingServiceUrl: string;
+    notificationServiceUrl: string;
     defaultTimeoutMs: number;
     tls: {
       enabled: boolean;
