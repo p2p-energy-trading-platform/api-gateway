@@ -50,6 +50,7 @@ const ALL_SCHEMA_KEYS = [
   'FRONTEND_BASE_URL',
   'IOT_SERVICE_GRPC_URL',
   'BILLING_SERVICE_GRPC_URL',
+  'NOTIFICATION_SERVICE_GRPC_URL',
 ];
 
 let originalEnv: NodeJS.ProcessEnv;
@@ -131,6 +132,26 @@ describe('loadConfig: billing service', () => {
     setEnv({ ...REQUIRED_ENV, BILLING_SERVICE_GRPC_URL: '' });
 
     expect(() => loadConfig()).toThrowError(/BILLING_SERVICE_GRPC_URL/);
+  });
+});
+
+describe('loadConfig: notification service', () => {
+  it('defaults the notification gRPC URL to the in-cluster service', () => {
+    setEnv({ ...REQUIRED_ENV });
+
+    expect(loadConfig().grpc.notificationServiceUrl).toBe('http://notification-service:50051');
+  });
+
+  it('reads NOTIFICATION_SERVICE_GRPC_URL', () => {
+    setEnv({ ...REQUIRED_ENV, NOTIFICATION_SERVICE_GRPC_URL: 'http://localhost:50057' });
+
+    expect(loadConfig().grpc.notificationServiceUrl).toBe('http://localhost:50057');
+  });
+
+  it('rejects an empty NOTIFICATION_SERVICE_GRPC_URL', () => {
+    setEnv({ ...REQUIRED_ENV, NOTIFICATION_SERVICE_GRPC_URL: '' });
+
+    expect(() => loadConfig()).toThrowError(/NOTIFICATION_SERVICE_GRPC_URL/);
   });
 });
 
