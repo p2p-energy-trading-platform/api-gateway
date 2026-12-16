@@ -57,6 +57,13 @@ export const testConfig: AppConfig = {
     depositReturnBaseUrl: 'http://localhost:5173',
   },
 
+  kafka: {
+    brokers: [],
+    clientId: 'gridx-api-gateway',
+    groupId: 'gridx-api-gateway',
+    userEventsTopic: 'realtime.user-events.v1',
+  },
+
   grpc: {
     authServiceUrl: 'http://auth-service:50051',
     iotServiceUrl: 'http://iot-ingestion-dispatch:50051',
