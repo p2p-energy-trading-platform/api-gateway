@@ -1,6 +1,7 @@
 import { create } from '@bufbuild/protobuf';
 import { timestampFromDate } from '@bufbuild/protobuf/wkt';
 import {
+  GetKycSubmissionResponseSchema,
   KycState,
   KycSubmissionSchema,
   SubmitKycResponseSchema,
@@ -8,7 +9,10 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { AppError } from '../../../src/errors/app-error.js';
-import { mapKycSubmitResponse } from '../../../src/features/kyc/mapper.js';
+import {
+  mapKycSubmissionViewResponse,
+  mapKycSubmitResponse,
+} from '../../../src/features/kyc/mapper.js';
 
 const CREATED_AT = timestampFromDate(new Date('2026-10-13T10:00:00Z'));
 const UPDATED_AT = timestampFromDate(new Date('2026-10-13T11:00:00Z'));
@@ -80,5 +84,41 @@ describe('mapKycSubmitResponse', () => {
     });
 
     expectInternalError(() => mapKycSubmitResponse(invalidResponse));
+  });
+});
+
+describe('mapKycSubmissionViewResponse', () => {
+  it.each([
+    ['missing', undefined],
+    ['invalid', { year: 1900, month: 2, day: 29 }],
+  ] as const)('rejects a submission with a %s birth date', (_, dateOfBirth) => {
+    const result = create(GetKycSubmissionResponseSchema, {
+      submission: {
+        state: KycState.PENDING,
+        createdAt: CREATED_AT,
+        updatedAt: UPDATED_AT,
+        dateOfBirth,
+      },
+    });
+
+    expectInternalError(() => mapKycSubmissionViewResponse(result));
+  });
+
+  it('includes the rejection reason and formats a valid leap day', () => {
+    const result = create(GetKycSubmissionResponseSchema, {
+      submission: {
+        state: KycState.REJECTED,
+        createdAt: CREATED_AT,
+        updatedAt: UPDATED_AT,
+        rejectionReason: 'Document unreadable',
+        dateOfBirth: { year: 2000, month: 2, day: 29 },
+      },
+    });
+
+    expect(mapKycSubmissionViewResponse(result)).toMatchObject({
+      state: 'REJECTED',
+      rejectionReason: 'Document unreadable',
+      dateOfBirth: '2000-02-29',
+    });
   });
 });
