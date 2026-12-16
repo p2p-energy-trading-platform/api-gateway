@@ -35,7 +35,14 @@ export const grpcDeadlinesMs = {
   walletGetDeposit: 3_000,
   walletRequestWithdrawal: 3_000,
   walletListWithdrawals: 3_000,
+  walletListTransactions: 3_000,
   walletCancelWithdrawal: 3_000,
+  // These call Stripe, sometimes twice.
+  walletListPaymentMethods: 8_000,
+  walletCreateCardSetupSession: 10_000,
+  walletRemovePaymentMethod: 10_000,
+  walletSetDefaultPaymentMethod: 10_000,
+  // Billing verifies the signature and credits the wallet in one transaction.
   walletConfirmDeposit: 10_000,
   notificationList: 3_000,
   notificationUnreadCount: 3_000,

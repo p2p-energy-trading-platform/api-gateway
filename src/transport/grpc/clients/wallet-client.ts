@@ -81,12 +81,65 @@ export class WalletGrpcClient {
     }
   }
 
+  async listTransactions(
+    params: Parameters<WalletClient['listTransactions']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.listTransactions(params, { timeoutMs });
+    } catch (err) {
+      throw toAppError(err);
+    }
+  }
+
   async cancelWithdrawal(
     params: Parameters<WalletClient['cancelWithdrawal']>[0],
     timeoutMs = this.defaultTimeoutMs,
   ) {
     try {
       return await this.client.cancelWithdrawal(params, { timeoutMs });
+    } catch (err) {
+      throw toAppError(err);
+    }
+  }
+
+  async listPaymentMethods(timeoutMs = this.defaultTimeoutMs) {
+    try {
+      return await this.client.listPaymentMethods({}, { timeoutMs });
+    } catch (err) {
+      throw toAppError(err);
+    }
+  }
+
+  async createCardSetupSession(
+    params: Parameters<WalletClient['createCardSetupSession']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.createCardSetupSession(params, { timeoutMs });
+    } catch (err) {
+      this.log.error({ err }, 'Failed to create card setup session');
+      throw toAppError(err);
+    }
+  }
+
+  async removePaymentMethod(
+    params: Parameters<WalletClient['removePaymentMethod']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.removePaymentMethod(params, { timeoutMs });
+    } catch (err) {
+      throw toAppError(err);
+    }
+  }
+
+  async setDefaultPaymentMethod(
+    params: Parameters<WalletClient['setDefaultPaymentMethod']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.setDefaultPaymentMethod(params, { timeoutMs });
     } catch (err) {
       throw toAppError(err);
     }
