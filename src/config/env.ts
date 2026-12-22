@@ -156,16 +156,17 @@ export function parseAllowedAlgorithms(raw: string): string[] {
 }
 
 /*
- * Stripe Checkout sends users back to FRONTEND_BASE_URL, or the first CORS origin when that is
- * not set. Either way it must be an origin the gateway already trusts.
+ * The web app the gateway sends browsers to (Stripe Checkout return, unsubscribe page):
+ * FRONTEND_BASE_URL, or the first CORS origin when that is not set. Either way it must be an
+ * origin the gateway already trusts.
  */
-export function parseWalletConfig(
+export function parseFrontendBaseUrl(
   env: Pick<RawEnvironment, 'FRONTEND_BASE_URL' | 'NODE_ENV'>,
   corsOrigins: string[],
-): AppConfig['wallet'] {
+): string | undefined {
   const frontendBaseUrl = env.FRONTEND_BASE_URL?.trim() ?? '';
   if (!frontendBaseUrl) {
-    return { depositReturnBaseUrl: corsOrigins[0] };
+    return corsOrigins[0];
   }
 
   const [origin] = parseCorsOrigins(frontendBaseUrl, env.NODE_ENV);
@@ -173,7 +174,7 @@ export function parseWalletConfig(
     throw new Error(`FRONTEND_BASE_URL must be one of CORS_ORIGINS: "${frontendBaseUrl}".`);
   }
 
-  return { depositReturnBaseUrl: origin };
+  return origin;
 }
 
 export function parseGoogleOAuthConfig(
@@ -284,7 +285,7 @@ export function loadConfig(): AppConfig {
   validateCookieConfig(env);
 
   const corsOrigins = parseCorsOrigins(env.CORS_ORIGINS, env.NODE_ENV);
-  const wallet = parseWalletConfig(env, corsOrigins);
+  const frontendBaseUrl = parseFrontendBaseUrl(env, corsOrigins);
 
   return Object.freeze({
     nodeEnv: env.NODE_ENV,
@@ -314,8 +315,8 @@ export function loadConfig(): AppConfig {
       maxConnectionAgeMs: env.WS_MAX_CONNECTION_AGE_MS,
     },
 
-    frontend: { baseUrl: wallet.depositReturnBaseUrl },
-    wallet,
+    frontend: { baseUrl: frontendBaseUrl },
+    wallet: { depositReturnBaseUrl: frontendBaseUrl },
     iotLive: {
       streamTimeoutMs: env.IOT_LIVE_STREAM_TIMEOUT_MS,
       idleGraceMs: env.IOT_LIVE_IDLE_GRACE_MS,
