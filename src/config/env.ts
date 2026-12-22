@@ -284,6 +284,7 @@ export function loadConfig(): AppConfig {
   validateCookieConfig(env);
 
   const corsOrigins = parseCorsOrigins(env.CORS_ORIGINS, env.NODE_ENV);
+  const wallet = parseWalletConfig(env, corsOrigins);
 
   return Object.freeze({
     nodeEnv: env.NODE_ENV,
@@ -313,7 +314,8 @@ export function loadConfig(): AppConfig {
       maxConnectionAgeMs: env.WS_MAX_CONNECTION_AGE_MS,
     },
 
-    wallet: parseWalletConfig(env, corsOrigins),
+    frontend: { baseUrl: wallet.depositReturnBaseUrl },
+    wallet,
     iotLive: {
       streamTimeoutMs: env.IOT_LIVE_STREAM_TIMEOUT_MS,
       idleGraceMs: env.IOT_LIVE_IDLE_GRACE_MS,
