@@ -49,6 +49,7 @@ export const grpcDeadlinesMs = {
   notificationMarkAsRead: 3_000,
   notificationMarkAllAsRead: 3_000,
   notificationArchive: 3_000,
+  notificationUnsubscribe: 3_000,
 } as const;
 
 export function getTimeoutOptions(timeoutMs: number = DEFAULT_GRPC_TIMEOUT_MS) {
