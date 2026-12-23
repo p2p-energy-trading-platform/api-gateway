@@ -8,6 +8,8 @@ import {
   listNotificationsHandler,
   markAllAsReadHandler,
   markAsReadHandler,
+  unsubscribeHandler,
+  unsubscribePageHandler,
 } from './handler.js';
 import {
   emptyQuerySchema,
@@ -17,6 +19,8 @@ import {
   markAsReadBodySchema,
   notificationParamsSchema,
   unreadCountResponseSchema,
+  unsubscribeQuerySchema,
+  unsubscribeResponseSchema,
 } from './schemas.js';
 import { createUserEventForwarder } from './realtime.js';
 
@@ -83,7 +87,39 @@ export async function registerNotificationRoutes(app: FastifyInstance): Promise<
     archiveNotificationHandler,
   );
 
+  await registerUnsubscribeRoutes(app);
   registerUserEventForwarding(app);
+}
+
+async function registerUnsubscribeRoutes(app: FastifyInstance): Promise<void> {
+  await app.register(async (scope) => {
+    scope.addContentTypeParser(
+      'application/x-www-form-urlencoded',
+      { parseAs: 'string', bodyLimit: 1_024 },
+      (_request, _body, done) => done(null, undefined),
+    );
+
+    const router = scope.withTypeProvider<TypeBoxTypeProvider>();
+    const config = { rateLimit: 'notification-unsubscribe', auth: 'public' } as const;
+
+    router.post(
+      '/api/v1/notifications/unsubscribe',
+      {
+        config,
+        schema: {
+          querystring: unsubscribeQuerySchema,
+          response: { 200: unsubscribeResponseSchema },
+        },
+      },
+      unsubscribeHandler,
+    );
+
+    router.get(
+      '/api/v1/notifications/unsubscribe',
+      { config, schema: { querystring: unsubscribeQuerySchema } },
+      unsubscribePageHandler,
+    );
+  });
 }
 
 function registerUserEventForwarding(app: FastifyInstance): void {
