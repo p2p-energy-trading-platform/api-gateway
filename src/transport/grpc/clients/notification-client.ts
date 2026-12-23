@@ -1,11 +1,19 @@
-import { createClient, type Client, type Transport } from '@connectrpc/connect';
+import { Code, ConnectError, createClient, type Client, type Transport } from '@connectrpc/connect';
 import { NotificationService } from '@p2p-energy-trading-platform/typescript-sdk/gen/gridx/notification/v1/notification_pb';
 import type { FastifyBaseLogger } from 'fastify';
 
 import { DEFAULT_GRPC_TIMEOUT_MS } from '../deadlines.js';
+import { AppError } from '../../../errors/app-error.js';
+import type { ErrorCode } from '../../../errors/codes.js';
 import { toAppError } from '../errors.js';
 
 type NotificationClient = Client<typeof NotificationService>;
+
+const UNSUBSCRIBE_ERRORS = new Map<Code, ErrorCode>([
+  [Code.InvalidArgument, 'UNSUBSCRIBE_LINK_INVALID'],
+  [Code.FailedPrecondition, 'UNSUBSCRIBE_LINK_EXPIRED'],
+  [Code.PermissionDenied, 'UNSUBSCRIBE_NOT_ALLOWED'],
+]);
 
 /*
  * notification-service reads the caller from the x-gridx-user-id metadata, which the header
@@ -76,6 +84,22 @@ export class NotificationGrpcClient {
     try {
       return await this.client.archiveNotification(params, { timeoutMs });
     } catch (err) {
+      throw toAppError(err);
+    }
+  }
+
+  // Public: no user header is sent; the signed token says who the user is.
+  async unsubscribeByToken(token: string, timeoutMs = this.defaultTimeoutMs) {
+    try {
+      return await this.client.unsubscribeByToken({ token }, { timeoutMs });
+    } catch (err) {
+      const code = err instanceof ConnectError ? UNSUBSCRIBE_ERRORS.get(err.code) : undefined;
+
+      if (code) {
+        throw new AppError(code);
+      }
+
+      this.log.error({ err }, 'Failed to unsubscribe');
       throw toAppError(err);
     }
   }
