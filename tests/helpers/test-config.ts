@@ -53,6 +53,10 @@ export const testConfig: AppConfig = {
     port: 9464,
   },
 
+  frontend: {
+    baseUrl: 'http://localhost:5173',
+  },
+
   wallet: {
     depositReturnBaseUrl: 'http://localhost:5173',
   },
