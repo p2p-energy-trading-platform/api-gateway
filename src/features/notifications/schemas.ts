@@ -31,6 +31,18 @@ export const notificationParamsSchema = strictObject({
 
 export type NotificationParams = Static<typeof notificationParamsSchema>;
 
+export const unsubscribeQuerySchema = strictObject({
+  token: Type.String({ minLength: 1, maxLength: 512, pattern: '^[A-Za-z0-9_.-]+$' }),
+});
+
+export type UnsubscribeQuery = Static<typeof unsubscribeQuerySchema>;
+
+export const unsubscribeResponseSchema = strictObject({
+  category: Type.String(), // "trading"
+});
+
+export type UnsubscribeResponse = Static<typeof unsubscribeResponseSchema>;
+
 // Same shape as the notification in live user.self events.
 export const notificationSchema = strictObject({
   id: Type.String(),

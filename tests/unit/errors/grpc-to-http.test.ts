@@ -59,6 +59,7 @@ describe('fromGrpcError', () => {
 describe('errorCodeFromStatus', () => {
   it.each([
     [400, 'BAD_REQUEST'],
+    [403, 'FORBIDDEN'], // not UNSUBSCRIBE_NOT_ALLOWED, which shares the status
     [404, 'NOT_FOUND'],
     [413, 'PAYLOAD_TOO_LARGE'],
     [415, 'UNSUPPORTED_MEDIA_TYPE'],

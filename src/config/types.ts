@@ -26,6 +26,10 @@ export interface AppConfig {
     origins: string[];
   };
 
+  frontend: {
+    baseUrl: string | undefined;
+  };
+
   wallet: {
     // Where Stripe Checkout sends users back to. Always a trusted CORS origin, never a URL a
     // client supplies. Undefined when none is configured, which makes deposits fail.
