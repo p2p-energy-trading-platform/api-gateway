@@ -180,6 +180,12 @@ export const envSchema = {
       default: 'http://notification-service:50051',
     },
 
+    MARKET_SERVICE_GRPC_URL: {
+      type: 'string',
+      minLength: 1,
+      default: 'http://market-ticker-service:50051',
+    },
+
     AUTH_ISSUER: {
       type: 'string',
       minLength: 1,

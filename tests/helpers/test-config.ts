@@ -73,6 +73,7 @@ export const testConfig: AppConfig = {
     iotServiceUrl: 'http://iot-ingestion-dispatch:50051',
     billingServiceUrl: 'http://billing-wallet-service:50051',
     notificationServiceUrl: 'http://notification-service:50051',
+    marketServiceUrl: 'http://market-ticker-service:50051',
     defaultTimeoutMs: 5000,
     tls: {
       enabled: false,
