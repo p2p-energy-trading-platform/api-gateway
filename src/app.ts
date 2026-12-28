@@ -24,6 +24,7 @@ import { registerRegistrationRoutes } from './features/registration/routes.js';
 import { registerWalletRoutes } from './features/wallet/routes.js';
 import { registerNotificationRoutes } from './features/notifications/routes.js';
 import { registerMarketRoutes } from './features/market/routes.js';
+import { registerDeviceRoutes } from './features/devices/routes.js';
 import cookie from '@fastify/cookie';
 import csrf from './plugins/csrf.js';
 
@@ -139,6 +140,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await registerWalletRoutes(app);
   await registerNotificationRoutes(app);
   await registerMarketRoutes(app);
+  await registerDeviceRoutes(app);
 
   if (registerInfrastructure) {
     await registerWebsocketRoutes(app);

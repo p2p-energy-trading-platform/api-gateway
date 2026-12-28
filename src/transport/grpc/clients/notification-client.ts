@@ -88,6 +88,30 @@ export class NotificationGrpcClient {
     }
   }
 
+  async registerPushToken(
+    params: Parameters<NotificationClient['registerPushToken']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.registerPushToken(params, { timeoutMs });
+    } catch (err) {
+      this.log.error({ err }, 'Failed to register push token');
+      throw toAppError(err);
+    }
+  }
+
+  async unregisterPushToken(
+    params: Parameters<NotificationClient['unregisterPushToken']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.unregisterPushToken(params, { timeoutMs });
+    } catch (err) {
+      this.log.error({ err }, 'Failed to unregister push token');
+      throw toAppError(err);
+    }
+  }
+
   // Public: no user header is sent; the signed token says who the user is.
   async unsubscribeByToken(token: string, timeoutMs = this.defaultTimeoutMs) {
     try {
