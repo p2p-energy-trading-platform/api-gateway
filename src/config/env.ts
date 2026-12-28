@@ -31,6 +31,7 @@ interface RawEnvironment {
   IOT_SERVICE_GRPC_URL: string;
   BILLING_SERVICE_GRPC_URL: string;
   NOTIFICATION_SERVICE_GRPC_URL: string;
+  MARKET_SERVICE_GRPC_URL: string;
   KAFKA_BROKERS: string;
   KAFKA_CLIENT_ID: string;
   KAFKA_GROUP_ID: string;
@@ -357,6 +358,7 @@ export function loadConfig(): AppConfig {
       iotServiceUrl: env.IOT_SERVICE_GRPC_URL,
       billingServiceUrl: env.BILLING_SERVICE_GRPC_URL,
       notificationServiceUrl: env.NOTIFICATION_SERVICE_GRPC_URL,
+      marketServiceUrl: env.MARKET_SERVICE_GRPC_URL,
       defaultTimeoutMs: env.GRPC_DEFAULT_TIMEOUT_MS,
       tls: {
         enabled: env.GRPC_TLS_ENABLED,

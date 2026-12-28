@@ -51,6 +51,7 @@ const ALL_SCHEMA_KEYS = [
   'IOT_SERVICE_GRPC_URL',
   'BILLING_SERVICE_GRPC_URL',
   'NOTIFICATION_SERVICE_GRPC_URL',
+  'MARKET_SERVICE_GRPC_URL',
   'KAFKA_BROKERS',
   'KAFKA_CLIENT_ID',
   'KAFKA_GROUP_ID',
@@ -500,4 +501,21 @@ describe('Google sign-in config', () => {
       expect(() => loadConfig()).toThrowError(/MOBILE_OAUTH_REDIRECT_URI/);
     },
   );
+});
+
+describe('loadConfig: market service', () => {
+  it('defaults to the in-cluster market ticker service', () => {
+    setEnv(REQUIRED_ENV);
+    expect(loadConfig().grpc.marketServiceUrl).toBe('http://market-ticker-service:50051');
+  });
+
+  it('reads MARKET_SERVICE_GRPC_URL', () => {
+    setEnv({ ...REQUIRED_ENV, MARKET_SERVICE_GRPC_URL: 'http://localhost:50071' });
+    expect(loadConfig().grpc.marketServiceUrl).toBe('http://localhost:50071');
+  });
+
+  it('rejects an empty MARKET_SERVICE_GRPC_URL', () => {
+    setEnv({ ...REQUIRED_ENV, MARKET_SERVICE_GRPC_URL: '' });
+    expect(() => loadConfig()).toThrowError(/MARKET_SERVICE_GRPC_URL/);
+  });
 });
