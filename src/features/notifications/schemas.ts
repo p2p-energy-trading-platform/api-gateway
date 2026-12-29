@@ -70,3 +70,46 @@ export const unreadCountResponseSchema = strictObject({
 });
 
 export type UnreadCountResponse = Static<typeof unreadCountResponseSchema>;
+
+const channelSchema = Type.Union([
+  Type.Literal('in_app'),
+  Type.Literal('push'),
+  Type.Literal('email'),
+]);
+
+export type NotificationChannel = Static<typeof channelSchema>;
+
+const categorySchema = Type.String({ pattern: '^[a-z_]{1,32}$' }); // "trading"
+const timeOfDaySchema = Type.String({ maxLength: 5 }); // "22:00", "" = no quiet hours
+
+export const preferencesResponseSchema = strictObject({
+  preferences: Type.Array(
+    strictObject({
+      category: categorySchema,
+      channel: channelSchema,
+      enabled: Type.Boolean(),
+      locked: Type.Boolean(), // true = always on, show it greyed out
+    }),
+  ),
+  locale: Type.String(), // "en"
+  timeZone: Type.String(), // "Asia/Colombo"
+  quietHoursFrom: timeOfDaySchema,
+  quietHoursTo: timeOfDaySchema,
+});
+
+export type PreferencesResponse = Static<typeof preferencesResponseSchema>;
+
+export const updatePreferencesBodySchema = strictObject({
+  preferences: Type.Optional(
+    Type.Array(
+      strictObject({ category: categorySchema, channel: channelSchema, enabled: Type.Boolean() }),
+      { maxItems: 15 },
+    ),
+  ),
+  locale: Type.Optional(Type.String({ maxLength: 35 })),
+  timeZone: Type.Optional(Type.String({ maxLength: 64 })),
+  quietHoursFrom: Type.Optional(timeOfDaySchema),
+  quietHoursTo: Type.Optional(timeOfDaySchema),
+});
+
+export type UpdatePreferencesBody = Static<typeof updatePreferencesBodySchema>;
