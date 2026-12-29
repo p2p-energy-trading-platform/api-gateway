@@ -4,12 +4,14 @@ import type { FastifyInstance } from 'fastify';
 import { UserEventsConsumer } from '../../transport/kafka/user-events-consumer.js';
 import {
   archiveNotificationHandler,
+  getPreferencesHandler,
   getUnreadCountHandler,
   listNotificationsHandler,
   markAllAsReadHandler,
   markAsReadHandler,
   unsubscribeHandler,
   unsubscribePageHandler,
+  updatePreferencesHandler,
 } from './handler.js';
 import {
   emptyQuerySchema,
@@ -18,9 +20,11 @@ import {
   markAllAsReadBodySchema,
   markAsReadBodySchema,
   notificationParamsSchema,
+  preferencesResponseSchema,
   unreadCountResponseSchema,
   unsubscribeQuerySchema,
   unsubscribeResponseSchema,
+  updatePreferencesBodySchema,
 } from './schemas.js';
 import { createUserEventForwarder } from './realtime.js';
 
@@ -49,6 +53,30 @@ export async function registerNotificationRoutes(app: FastifyInstance): Promise<
       },
     },
     getUnreadCountHandler,
+  );
+
+  router.get(
+    '/api/v1/notifications/preferences',
+    {
+      config: { rateLimit: 'authenticated-read', auth: 'required' },
+      schema: {
+        querystring: emptyQuerySchema,
+        response: { 200: preferencesResponseSchema },
+      },
+    },
+    getPreferencesHandler,
+  );
+
+  router.put(
+    '/api/v1/notifications/preferences',
+    {
+      config: { rateLimit: 'authenticated-write', auth: 'required' },
+      schema: {
+        body: updatePreferencesBodySchema,
+        response: { 200: preferencesResponseSchema },
+      },
+    },
+    updatePreferencesHandler,
   );
 
   router.post(

@@ -3,14 +3,20 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import { AppError } from '../../errors/app-error.js';
 import { grpcDeadlinesMs } from '../../transport/grpc/deadlines.js';
-import { mapListNotificationsResponse } from './mapper.js';
+import {
+  mapListNotificationsResponse,
+  mapPreferences,
+  toUpdatePreferencesRequest,
+} from './mapper.js';
 import type {
   ListNotificationsQuery,
   ListNotificationsResponse,
   MarkAllAsReadBody,
   MarkAsReadBody,
   NotificationParams,
+  PreferencesResponse,
   UnreadCountResponse,
+  UpdatePreferencesBody,
   UnsubscribeQuery,
   UnsubscribeResponse,
 } from './schemas.js';
@@ -63,6 +69,25 @@ export async function markAllAsReadHandler(
   );
 
   return { unreadCount: result.unreadCount };
+}
+
+export async function getPreferencesHandler(request: FastifyRequest): Promise<PreferencesResponse> {
+  const result = await request.server.grpcClients.notification.getPreferences(
+    grpcDeadlinesMs.notificationGetPreferences,
+  );
+
+  return mapPreferences(result.preferences);
+}
+
+export async function updatePreferencesHandler(
+  request: FastifyRequest<{ Body: UpdatePreferencesBody }>,
+): Promise<PreferencesResponse> {
+  const result = await request.server.grpcClients.notification.updatePreferences(
+    toUpdatePreferencesRequest(request.body),
+    grpcDeadlinesMs.notificationUpdatePreferences,
+  );
+
+  return mapPreferences(result.preferences);
 }
 
 // Archives the notification. It is hidden from the inbox, not deleted.
