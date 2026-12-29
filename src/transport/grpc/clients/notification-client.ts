@@ -112,6 +112,27 @@ export class NotificationGrpcClient {
     }
   }
 
+  async getPreferences(timeoutMs = this.defaultTimeoutMs) {
+    try {
+      return await this.client.getPreferences({}, { timeoutMs });
+    } catch (err) {
+      this.log.error({ err }, 'Failed to get notification preferences');
+      throw toAppError(err);
+    }
+  }
+
+  async updatePreferences(
+    params: Parameters<NotificationClient['updatePreferences']>[0],
+    timeoutMs = this.defaultTimeoutMs,
+  ) {
+    try {
+      return await this.client.updatePreferences(params, { timeoutMs });
+    } catch (err) {
+      this.log.error({ err }, 'Failed to update notification preferences');
+      throw toAppError(err);
+    }
+  }
+
   // Public: no user header is sent; the signed token says who the user is.
   async unsubscribeByToken(token: string, timeoutMs = this.defaultTimeoutMs) {
     try {
