@@ -40,7 +40,7 @@ export function toUserEventMessage(event: RealtimeUserEvent): UserEventMessage |
       };
 
     case 'notification.all_read':
-    case 'notification.unread_count': 
+    case 'notification.unread_count':
       return { event: event.type, payload: common };
 
     default:
