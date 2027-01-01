@@ -95,6 +95,18 @@ describe('createUserEventForwarder', () => {
     });
   });
 
+  it('sends notification.unread_count with only the unread count', () => {
+    const { forward, publish } = setup();
+
+    forward(bytes({ type: 'notification.unread_count', notificationIds: [], unreadCount: 7 }));
+
+    expect(publish).toHaveBeenCalledWith(`user:${USER_ID}`, 'notification.unread_count', {
+      eventId: 'evt-1',
+      occurredAt: AT,
+      unreadCount: 7,
+    });
+  });
+
   it('reports when the user has no open connection here', () => {
     expect(setup(0).forward(bytes())).toBe('no_subscribers');
   });
